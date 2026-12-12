@@ -1,0 +1,200 @@
+{
+  "site": {
+    "name": "Michal Wojtkiewicz",
+    "description": "Photographs and drawings by Michal Wojtkiewicz.",
+    "about": "[Placeholder. A short statement about the work: photographs, pen plots and the tools behind them.]\n\n[A second paragraph: background, education, exhibitions.]",
+    "email": "",
+    "instagram": ""
+  },
+  "series": [
+    {
+      "id": "strata",
+      "name": "Strata",
+      "year": "2026",
+      "medium": "Pen plot",
+      "sheet": "A1",
+      "edition": "",
+      "intro": "[Placeholder. Three or four lines introducing Strata: where it was made, what it looks at, and how the plots and the photographs relate.]",
+      "published": true,
+      "works": [
+        {
+          "id": "w01",
+          "file": "images/strata/w01.jpg",
+          "thumb": "images/strata/w01-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Strata, placeholder 1"
+        },
+        {
+          "id": "w02",
+          "file": "images/strata/w02.jpg",
+          "thumb": "images/strata/w02-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Strata, placeholder 2"
+        },
+        {
+          "id": "w03",
+          "file": "images/strata/w03.jpg",
+          "thumb": "images/strata/w03-t.jpg",
+          "w": 2400,
+          "h": 1600,
+          "caption": "",
+          "alt": "Strata, placeholder 3"
+        },
+        {
+          "id": "w04",
+          "file": "images/strata/w04.jpg",
+          "thumb": "images/strata/w04-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Strata, placeholder 4"
+        },
+        {
+          "id": "w05",
+          "file": "images/strata/w05.jpg",
+          "thumb": "images/strata/w05-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Strata, placeholder 5"
+        },
+        {
+          "id": "w06",
+          "file": "images/strata/w06.jpg",
+          "thumb": "images/strata/w06-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Strata, placeholder 6"
+        }
+      ]
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "year": "2026",
+      "medium": "Pen plot",
+      "sheet": "A1",
+      "edition": "",
+      "intro": "[Placeholder. Three or four lines introducing Sunset: where it was made, what it looks at, and how the plots and the photographs relate.]",
+      "published": true,
+      "works": [
+        {
+          "id": "w01",
+          "file": "images/sunset/w01.jpg",
+          "thumb": "images/sunset/w01-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Sunset, placeholder 1"
+        },
+        {
+          "id": "w02",
+          "file": "images/sunset/w02.jpg",
+          "thumb": "images/sunset/w02-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Sunset, placeholder 2"
+        },
+        {
+          "id": "w03",
+          "file": "images/sunset/w03.jpg",
+          "thumb": "images/sunset/w03-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Sunset, placeholder 3"
+        },
+        {
+          "id": "w04",
+          "file": "images/sunset/w04.jpg",
+          "thumb": "images/sunset/w04-t.jpg",
+          "w": 2400,
+          "h": 1600,
+          "caption": "",
+          "alt": "Sunset, placeholder 4"
+        },
+        {
+          "id": "w05",
+          "file": "images/sunset/w05.jpg",
+          "thumb": "images/sunset/w05-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Sunset, placeholder 5"
+        },
+        {
+          "id": "w06",
+          "file": "images/sunset/w06.jpg",
+          "thumb": "images/sunset/w06-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Sunset, placeholder 6"
+        }
+      ]
+    },
+    {
+      "id": "birch",
+      "name": "Birch",
+      "year": "2026",
+      "medium": "Pen plot",
+      "sheet": "A1",
+      "edition": "",
+      "intro": "[Placeholder. Three or four lines introducing Birch: where it was made, what it looks at, and how the plots and the photographs relate.]",
+      "published": true,
+      "works": [
+        {
+          "id": "w01",
+          "file": "images/birch/w01.jpg",
+          "thumb": "images/birch/w01-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Birch, placeholder 1"
+        },
+        {
+          "id": "w02",
+          "file": "images/birch/w02.jpg",
+          "thumb": "images/birch/w02-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Birch, placeholder 2"
+        },
+        {
+          "id": "w03",
+          "file": "images/birch/w03.jpg",
+          "thumb": "images/birch/w03-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Birch, placeholder 3"
+        },
+        {
+          "id": "w04",
+          "file": "images/birch/w04.jpg",
+          "thumb": "images/birch/w04-t.jpg",
+          "w": 1600,
+          "h": 2000,
+          "caption": "",
+          "alt": "Birch, placeholder 4"
+        },
+        {
+          "id": "w05",
+          "file": "images/birch/w05.jpg",
+          "thumb": "images/birch/w05-t.jpg",
+          "w": 2400,
+          "h": 1600,
+          "caption": "",
+          "alt": "Birch, placeholder 5"
+        }
+      ]
+    }
+  ]
+}

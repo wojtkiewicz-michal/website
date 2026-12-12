@@ -1,0 +1,255 @@
+/* Michal Wojtkiewicz: portfolio site.
+   Content lives in content/site.json and is edited through /admin.
+   Computers and landscape tablets get the "wide" layout (series rows, opened-row series pages);
+   phones and upright tablets get the "narrow" layout (stacked, vertical). */
+(() => {
+  'use strict';
+  const html = document.documentElement;
+  const main = document.getElementById('main');
+  const S = { data: null, wide: null, cleanup: [], first: true };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- layout mode
+  const mqPointer = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  const mqLandscape = matchMedia('(min-width: 1024px) and (orientation: landscape)');
+  function setMode() {
+    const wide = mqPointer.matches || mqLandscape.matches;
+    if (wide === S.wide) return;
+    S.wide = wide;
+    html.classList.toggle('wide', wide);
+    html.classList.toggle('narrow', !wide);
+    if (S.data) render();
+  }
+  [mqPointer, mqLandscape].forEach((mq) => mq.addEventListener('change', setMode));
+  setMode();
+
+  // ---------- menu (narrow)
+  const menuBtn = document.querySelector('.menu-btn');
+  const nav = document.getElementById('nav');
+  menuBtn.addEventListener('click', () => {
+    const open = !nav.classList.contains('open');
+    nav.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+  nav.addEventListener('click', () => { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); });
+
+  // ---------- helpers
+  const listen = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); S.cleanup.push(() => el.removeEventListener(ev, fn, opt)); };
+  const loop = (fn) => {
+    let id = 0, alive = true;
+    const step = () => { if (!alive) return; fn(); id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step);
+    S.cleanup.push(() => { alive = false; cancelAnimationFrame(id); });
+  };
+  const series = () => S.data.series.filter((s) => s.published !== false && s.works && s.works.length);
+  const code = (i) => 'S.' + pad(i + 1);
+  const img = (src, alt, w, h, lazy = true) =>
+    `<img src="${esc(src)}" alt="${esc(alt)}" width="${w}" height="${h}" ${lazy ? 'loading="lazy"' : ''} decoding="async" data-loading onload="this.removeAttribute('data-loading')">`;
+  const metaLines = (s) => {
+    const a = [s.year, s.medium].filter(Boolean).join(' · ');
+    const b = [s.sheet, s.edition ? 'Edition of ' + s.edition : ''].filter(Boolean).join(' · ');
+    return `<div class="meta">${a ? `<span class="m">${esc(a)}</span>` : ''}${b ? `<span class="m">${esc(b)}</span>` : ''}</div>`;
+  };
+  const lerp = (a, b, t) => (Math.abs(b - a) < 0.3 ? b : a + (b - a) * t);
+
+  // ---------- routing
+  function route() {
+    const h = location.hash.replace(/^#\/?/, '');
+    const parts = h.split('/').filter(Boolean);
+    if (parts[0] === 'series' && parts[1]) return { page: 'series', id: decodeURIComponent(parts[1]), work: parts[2] };
+    if (parts[0] === 'about') return { page: 'about' };
+    if (parts[0] === 'contact') return { page: 'contact' };
+    return { page: 'work' };
+  }
+  function render() {
+    S.cleanup.forEach((f) => f()); S.cleanup = [];
+    window.scrollTo(0, 0);
+    const r = route();
+    document.querySelectorAll('[data-nav]').forEach((a) => {
+      const on = a.dataset.nav === (r.page === 'series' ? 'work' : r.page);
+      on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    });
+    const name = S.data.site.name || '';
+    if (r.page === 'series') {
+      const list = series(); const i = list.findIndex((s) => s.id === r.id);
+      if (i < 0) { location.hash = '#/'; return; }
+      document.title = list[i].name + ' · ' + name;
+      S.wide ? seriesWide(list, i, r.work) : seriesNarrow(list, i);
+    } else if (r.page === 'about') { document.title = 'About · ' + name; about(); }
+    else if (r.page === 'contact') { document.title = 'Contact · ' + name; contact(); }
+    else { document.title = name; S.wide ? splashWide() : splashNarrow(); }
+    if (!S.first) main.focus({ preventScroll: true });
+    S.first = false;
+  }
+  window.addEventListener('hashchange', () => S.data && render());
+
+  // ---------- splash
+  function rowsHTML(list, wide) {
+    return list.map((s, i) => {
+      const href = `#/series/${encodeURIComponent(s.id)}`;
+      const label = wide
+        ? `<a class="label" href="${href}"><span class="m muted">${code(i)}</span><span class="name">${esc(s.name)}</span><span class="m muted count">${s.works.length} works</span></a>`
+        : `<a class="label" href="${href}"><span class="lh"><span class="m muted">${code(i)}</span><span class="name">${esc(s.name)}</span></span><span class="m muted">${s.works.length} →</span></a>`;
+      const tiles = s.works.map((w, k) =>
+        `<a class="tile" href="${href}/${encodeURIComponent(w.id)}" data-r="${w.w / w.h}" aria-label="${esc(s.name)}, work ${k + 1}">${img(w.thumb || w.file, '', w.w, w.h)}</a>`).join('');
+      return `<section class="row" data-i="${i}">${label}<div class="strip-wrap"><div class="strip">${tiles}</div></div></section>`;
+    }).join('');
+  }
+  function splashWide() {
+    const list = series();
+    main.innerHTML = `<div class="splash">${rowsHTML(list, true)}</div>
+      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move sideways to drift through each series · hover a row to open it</span></div>`;
+    const box = main.querySelector('.splash');
+    const rows = [...box.querySelectorAll('.row')];
+    const strips = rows.map((r) => r.querySelector('.strip'));
+    const pos = strips.map(() => 0);
+    let open = 0, mx = 0;
+    function layout() {
+      const H = box.clientHeight; const n = rows.length;
+      const openH = n === 1 ? H : Math.round(clamp(H * 0.42, 240, 380));
+      const other = n === 1 ? 0 : Math.max(110, Math.floor((H - openH) / (n - 1)));
+      rows.forEach((row, i) => {
+        const h = i === open ? openH : other;
+        row.style.height = h + 'px';
+        row.classList.toggle('open', i === open);
+        const th = h - 36;
+        row.querySelectorAll('.tile').forEach((t) => { t.style.height = th + 'px'; t.style.width = Math.round(th * +t.dataset.r) + 'px'; });
+      });
+    }
+    layout();
+    rows.forEach((row, i) => listen(row, 'mouseenter', () => { if (open !== i) { open = i; layout(); } }));
+    listen(window, 'mousemove', (e) => { mx = clamp(e.clientX / innerWidth, 0, 1); });
+    listen(window, 'resize', layout);
+    loop(() => {
+      strips.forEach((st, i) => {
+        const wrap = st.parentElement.clientWidth;
+        const max = Math.max(0, st.scrollWidth - wrap + 48);
+        const target = -mx * max;
+        pos[i] = reduced ? target : lerp(pos[i], target, 0.06 + (i % 3) * 0.015);
+        st.style.transform = `translate3d(${pos[i].toFixed(1)}px,0,0)`;
+      });
+    });
+  }
+  function splashNarrow() {
+    const list = series();
+    main.innerHTML = `<div class="splash">${rowsHTML(list, false)}<div class="foot"><span class="m muted">Swipe a row · tap to open</span></div></div>`;
+    main.querySelectorAll('.tile').forEach((t) => { t.style.width = Math.round(150 * +t.dataset.r) + 'px'; });
+  }
+
+  // ---------- series page
+  function nextLink(list, i) {
+    if (list.length < 2) return `<a class="next" href="#/"><span class="m muted">All series</span><span class="name">Back to work →</span></a>`;
+    const j = (i + 1) % list.length;
+    return `<a class="next" href="#/series/${encodeURIComponent(list[j].id)}"><span class="m muted">Next · ${code(j)}</span><span class="name">${esc(list[j].name)} →</span></a>`;
+  }
+  function seriesWide(list, i, startWork) {
+    const s = list[i];
+    const works = s.works.map((w, k) => `<figure class="work" data-id="${esc(w.id)}"><a class="tile" data-r="${w.w / w.h}" href="${esc(w.file)}" target="_blank" rel="noopener" aria-label="Open full size">${img(w.file, w.alt || s.name, w.w, w.h, k > 3)}</a>
+      <figcaption><span class="m">W.${pad(k + 1)}</span>${w.caption ? `<span class="m muted">${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
+    main.innerHTML = `<div class="series">
+      <div class="label big"><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1><a class="m muted back" href="#/">${s.works.length} works · ← all series</a></div>
+      <div class="track-wrap" tabindex="0" aria-label="${esc(s.name)}: works, use arrow keys to move"><div class="track">
+        <div class="intro-panel">${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}${metaLines(s)}</div>
+        ${works}${nextLink(list, i)}
+      </div></div></div>
+      <div class="foot"><span class="m count">01 / ${pad(s.works.length)}</span><div class="progress"><i></i></div>
+      <span class="m muted">Scroll to move through the series</span>
+      <div class="arrows"><button class="arrow" type="button" aria-label="Previous work">←</button><button class="arrow" type="button" aria-label="Next work">→</button></div></div>`;
+    const wrap = main.querySelector('.track-wrap'); const track = main.querySelector('.track');
+    const introP = main.querySelector('.intro-panel'); const bar = main.querySelector('.progress i'); const count = main.querySelector('.count');
+    const figs = [...track.querySelectorAll('.work')];
+    let x = 0, tx = 0, max = 0, lastCount = '';
+    function layout() {
+      const th = wrap.clientHeight - 34;
+      figs.forEach((f) => { const t = f.querySelector('.tile'); t.style.height = th + 'px'; t.style.width = Math.round(th * +t.dataset.r) + 'px'; });
+      max = Math.max(0, track.scrollWidth - wrap.clientWidth + 36);
+      tx = clamp(tx, 0, max);
+    }
+    layout();
+    const go = (v) => { tx = clamp(v, 0, max); };
+    const stepTo = (dir) => {
+      const left = figs.map((f) => f.offsetLeft);
+      const cur = tx + 1;
+      const next = dir > 0 ? left.find((l) => l > cur + 4) : [...left].reverse().find((l) => l < cur - 4);
+      go(next === undefined ? (dir > 0 ? max : 0) : next - 12);
+    };
+    if (startWork) { const f = figs.find((el) => el.dataset.id === startWork); if (f) { tx = x = clamp(f.offsetLeft - 12, 0, max); } }
+    listen(window, 'wheel', (e) => { e.preventDefault(); go(tx + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 30 : 1)); }, { passive: false });
+    listen(window, 'keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); stepTo(1); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepTo(-1); }
+      if (e.key === 'Home') go(0); if (e.key === 'End') go(max);
+    });
+    const [prev, next] = main.querySelectorAll('.arrow');
+    listen(prev, 'click', () => stepTo(-1)); listen(next, 'click', () => stepTo(1));
+    // drag (touch on landscape tablets, or mouse)
+    let drag = null;
+    listen(wrap, 'pointerdown', (e) => { drag = { x0: e.clientX, t0: tx, moved: false }; });
+    listen(window, 'pointermove', (e) => {
+      if (!drag) return; const d = e.clientX - drag.x0;
+      if (Math.abs(d) > 6) { drag.moved = true; wrap.classList.add('dragging'); }
+      if (drag.moved) { go(drag.t0 - d); x = tx; }
+    });
+    listen(window, 'pointerup', () => { if (drag && drag.moved) { const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; wrap.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => wrap.removeEventListener('click', stop, { capture: true }), 50); } drag = null; wrap.classList.remove('dragging'); });
+    listen(window, 'resize', layout);
+    loop(() => {
+      x = reduced ? tx : lerp(x, tx, 0.12);
+      track.style.transform = `translate3d(${(-x).toFixed(1)}px,0,0)`;
+      introP.style.transform = `translate3d(${(x * 0.6).toFixed(1)}px,0,0)`;
+      introP.style.opacity = String(clamp(1 - x / 420, 0, 1));
+      bar.style.left = (max ? (x / max) * 90 : 0).toFixed(2) + '%';
+      const edge = x + wrap.clientWidth * 0.5; let cur = 1;
+      figs.forEach((f, k) => { if (f.offsetLeft < edge) cur = k + 1; });
+      const c = pad(cur) + ' / ' + pad(figs.length); if (c !== lastCount) { count.textContent = c; lastCount = c; }
+    });
+  }
+  function seriesNarrow(list, i) {
+    const s = list[i];
+    const works = s.works.map((w, k) => `<figure class="work" id="w-${esc(w.id)}"><a class="tile" href="${esc(w.file)}" target="_blank" rel="noopener" aria-label="Open full size">${img(w.file, w.alt || s.name, w.w, w.h, k > 1)}</a>
+      <figcaption class="m">W.${pad(k + 1)}${w.caption ? ` <span class="muted">· ${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
+    main.innerHTML = `<div class="series">
+      <div class="label big"><a class="m muted back" href="#/">← All series</a><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1></div>
+      <div class="intro-panel">${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}${metaLines(s)}</div>
+      ${works}${nextLink(list, i)}</div>
+      <div class="bar m" aria-hidden="true"><span>${esc(s.name)}</span><span class="count"></span></div>`;
+    const bar = main.querySelector('.bar'); const count = bar.querySelector('.count');
+    const figs = [...main.querySelectorAll('.work')];
+    const update = () => {
+      const y = innerHeight * 0.5; let cur = 0;
+      figs.forEach((f, k) => { if (f.getBoundingClientRect().top < y) cur = k + 1; });
+      bar.classList.toggle('show', cur > 0);
+      count.textContent = pad(Math.max(cur, 1)) + ' / ' + pad(figs.length);
+    };
+    listen(window, 'scroll', update, { passive: true }); update();
+    const r = route(); if (r.work) { const f = document.getElementById('w-' + r.work); if (f) f.scrollIntoView(); }
+  }
+
+  // ---------- text pages
+  function textPage(label, body) {
+    main.innerHTML = `<div class="page"><div class="page-grid"><div class="label big"><h1 class="name" style="margin:0">${label}</h1></div><div class="content">${body}</div></div></div>`;
+  }
+  function about() {
+    const paras = String(S.data.site.about || '').split(/\n\s*\n/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('');
+    textPage('About', paras || '<p class="muted">[Add an about text in the portal.]</p>');
+  }
+  function contact() {
+    const s = S.data.site; const links = [];
+    if (s.email) links.push(`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`);
+    if (s.instagram) { const h = s.instagram.replace(/^@/, ''); links.push(`<a href="https://www.instagram.com/${encodeURIComponent(h)}/" rel="noopener">Instagram · @${esc(h)}</a>`); }
+    textPage('Contact', `<p>For prints, editions and commissions, get in touch.</p><div class="links">${links.join('') || '<p class="muted">[Add an email address in the portal.]</p>'}</div>`);
+  }
+
+  // ---------- start
+  fetch('content/site.json', { cache: 'no-cache' })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => {
+      S.data = d;
+      document.querySelectorAll('[data-name]').forEach((el) => { el.textContent = d.site.name || ''; });
+      const desc = document.querySelector('meta[name="description"]'); if (desc && d.site.description) desc.content = d.site.description;
+      render();
+    })
+    .catch(() => { main.innerHTML = '<p class="loading m">The work could not be loaded. Please try again.</p>'; });
+})();

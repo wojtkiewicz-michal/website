@@ -38,13 +38,13 @@ main{outline:none}
 /* ===== WIDE (computers, tablets in landscape) ===== */
 .wide body{overflow:hidden}
 .wide .splash{position:fixed;left:var(--pad);right:var(--pad);top:calc(var(--head) + 24px);bottom:var(--foot);display:flex;flex-direction:column;border-bottom:1px solid var(--rule);overflow-y:auto;scrollbar-width:none}
-.wide .row{display:flex;flex:none;border-top:1px solid var(--rule);transition:height .5s cubic-bezier(.2,.7,.2,1),opacity .4s;overflow:hidden;opacity:.55}
+.wide .row{display:flex;flex:none;border-top:1px solid var(--rule);transition:height 1.4s cubic-bezier(.45,0,.15,1),opacity 1.2s ease;overflow:hidden;opacity:.55}
 .wide .row.open{opacity:1}
 .wide .row .label{flex:none;width:var(--label);padding:18px 20px 18px 0;border-right:1px solid var(--rule);background:var(--bg);position:relative;z-index:2}
 .wide .row .count{margin-top:auto}
 .wide .strip-wrap{flex:1;position:relative;overflow:hidden}
 .wide .strip{position:absolute;top:0;bottom:0;left:24px;display:flex;align-items:center;gap:20px;will-change:transform}
-.wide .strip .tile{transition:transform .4s,height .5s cubic-bezier(.2,.7,.2,1),width .5s cubic-bezier(.2,.7,.2,1)}
+.wide .strip .tile{transition:transform .8s cubic-bezier(.45,0,.15,1),height 1.4s cubic-bezier(.45,0,.15,1),width 1.4s cubic-bezier(.45,0,.15,1)}
 .wide .strip .tile:hover{transform:translateY(-6px)}
 .wide .foot{position:fixed;left:var(--pad);right:var(--pad);bottom:28px;height:44px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 

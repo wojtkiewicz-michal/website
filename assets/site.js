@@ -120,7 +120,13 @@
       });
     }
     layout();
-    rows.forEach((row, i) => listen(row, 'mouseenter', () => { if (open !== i) { open = i; layout(); } }));
+    // open a row only once the cursor has rested on it, so passing over rows does not trigger a change
+    let hoverTimer = 0;
+    rows.forEach((row, i) => {
+      listen(row, 'mouseenter', () => { clearTimeout(hoverTimer); if (open !== i) hoverTimer = setTimeout(() => { open = i; layout(); }, 220); });
+      listen(row, 'mouseleave', () => clearTimeout(hoverTimer));
+    });
+    S.cleanup.push(() => clearTimeout(hoverTimer));
     listen(window, 'mousemove', (e) => { mx = clamp(e.clientX / innerWidth, 0, 1); });
     listen(window, 'resize', layout);
     loop(() => {
@@ -128,7 +134,7 @@
         const wrap = st.parentElement.clientWidth;
         const max = Math.max(0, st.scrollWidth - wrap + 48);
         const target = -mx * max;
-        pos[i] = reduced ? target : lerp(pos[i], target, 0.03 + (i % 3) * 0.0075);
+        pos[i] = reduced ? target : lerp(pos[i], target, 0.014 + (i % 3) * 0.003);
         st.style.transform = `translate3d(${pos[i].toFixed(1)}px,0,0)`;
       });
     });

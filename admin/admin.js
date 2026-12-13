@@ -108,7 +108,7 @@
   function viewSeries(s) {
     if (!s) { A.view = 'site'; return viewSite(); }
     const i = A.content.series.indexOf(s);
-    const cards = s.works.map((w, k) => `<div class="wcard"><div class="img"><img src="${esc(imgSrc(w.thumb || w.file))}" alt="" loading="lazy"></div>
+    const cards = s.works.map((w, k) => `<div class="wcard"><div class="img"><img src="${esc(imgSrc(w.thumb || w.file))}" alt="" loading="lazy">${w.video ? '<span class="vtag">▶ video</span>' : ''}</div>
       <div class="meta"><span>W.${pad(k + 1)}</span>${A.pending.has(w.file) ? '<span class="new m">New</span>' : `<span class="dims m">${w.w} × ${w.h}</span>`}</div>
       <div class="fields"><label class="m muted" for="c-${esc(w.id)}">Caption</label><input id="c-${esc(w.id)}" data-bind="work.${esc(s.id)}.${esc(w.id)}.caption" value="${esc(w.caption)}" placeholder="e.g. Isle of Arran, 2026">
       <label class="m muted" for="a-${esc(w.id)}">Description for screen readers</label><input id="a-${esc(w.id)}" data-bind="work.${esc(s.id)}.${esc(w.id)}.alt" value="${esc(w.alt)}">
@@ -170,7 +170,7 @@
     failed.length ? setStatus(`Could not read ${failed.join(', ')}. Export as JPEG or PNG and try again.`, 'warn') : setStatus(`${done} image${done === 1 ? '' : 's'} ready. Publish to put them online.`);
   }
   function dropPaths(w) {
-    [w.file, w.thumb].filter(Boolean).forEach((p) => { if (A.pending.has(p)) A.pending.delete(p); else A.del.add(p); });
+    [w.file, w.thumb, w.video].filter(Boolean).forEach((p) => { if (A.pending.has(p)) A.pending.delete(p); else A.del.add(p); });
   }
 
   // ---------- publish (one commit)

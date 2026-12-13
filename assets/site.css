@@ -32,7 +32,7 @@ main{outline:none}
 .meta{display:flex;flex-direction:column;gap:2px;color:var(--muted)}
 .intro{margin:0;font-size:18px;line-height:1.5;color:var(--body);white-space:pre-line}
 .tile{flex:none;display:block;background:var(--tint);overflow:hidden}
-.tile img{width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover;transition:opacity .4s;display:block}
 .tile img[data-loading]{opacity:0}
 
 /* ===== WIDE (computers, tablets in landscape) ===== */
@@ -102,7 +102,7 @@ main{outline:none}
 .narrow .intro{font-size:16px}
 .narrow .work{margin:0 0 32px;display:flex;flex-direction:column;gap:8px}
 .narrow .work .tile{width:100%;height:auto}
-.narrow .work .tile img{height:auto}
+.narrow .work .tile img,.narrow .work .tile video{height:auto}
 .narrow .next{display:flex;flex-direction:column;gap:6px;padding-top:20px;border-top:1px solid var(--rule);text-decoration:none}
 .narrow .next .name{font-size:28px;font-weight:500;letter-spacing:-.02em}
 .narrow .bar{position:fixed;left:var(--pad);right:var(--pad);bottom:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--rule);display:flex;justify-content:space-between;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -128,10 +128,14 @@ img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tou
 .lb-prev{left:24px}.lb-next{right:24px}
 .lb-fig{margin:0;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .lb-frame{position:relative}
+.lb-frame video{max-width:calc(100vw - 200px);max-height:calc(100vh - 160px);width:auto;height:auto}
 .lb-frame img{max-width:calc(100vw - 200px);max-height:calc(100vh - 160px);width:auto;height:auto;pointer-events:none}
 .lb-shield{position:absolute;inset:0}
 .lb-fig figcaption{display:flex;gap:24px;justify-content:space-between;width:100%}
-.narrow .lb-frame img{max-width:calc(100vw - 32px);max-height:calc(100vh - 160px)}
+.narrow .lb-frame video{max-width:calc(100vw - 200px);max-height:calc(100vh - 160px);width:auto;height:auto}
+.lb-frame img{max-width:calc(100vw - 32px);max-height:calc(100vh - 160px)}
 .narrow .lb-nav{top:auto;bottom:24px;transform:none}
 .narrow .lb-prev{left:16px}.narrow .lb-next{right:16px}
 .narrow .lb-close{top:12px;right:8px}
+
+.lb-frame [hidden]{display:none!important}

@@ -48,6 +48,10 @@
   const code = (i) => 'S.' + pad(i + 1);
   const img = (src, alt, w, h, lazy = true) =>
     `<img src="${esc(src)}" alt="${esc(alt)}" width="${w}" height="${h}" ${lazy ? 'loading="lazy"' : ''} decoding="async" data-loading onload="this.removeAttribute('data-loading')">`;
+  // a work can be a video (from Studio's Gallery): it plays silently on a loop, the still is its poster
+  const media = (w, alt, lazy = true) => w.video
+    ? `<video src="${esc(w.video)}" poster="${esc(w.file)}" width="${w.w}" height="${w.h}" muted loop playsinline autoplay preload="${lazy ? 'none' : 'metadata'}" aria-label="${esc(alt)}" disablepictureinpicture controlslist="nodownload"></video>`
+    : img(w.file, alt, w.w, w.h, lazy);
   const metaLines = (s) => {
     const a = [s.year, s.medium].filter(Boolean).join(' · ');
     const b = [s.sheet, s.edition ? 'Edition of ' + s.edition : ''].filter(Boolean).join(' · ');
@@ -179,7 +183,7 @@
   }
   function seriesWide(list, i, startWork) {
     const s = list[i];
-    const works = s.works.map((w, k) => `<figure class="work" data-id="${esc(w.id)}"><button type="button" class="tile" data-r="${w.w / w.h}" data-view="${k}" aria-label="Enlarge work ${k + 1}">${img(w.file, w.alt || s.name, w.w, w.h, k > 3)}</button>
+    const works = s.works.map((w, k) => `<figure class="work" data-id="${esc(w.id)}"><button type="button" class="tile" data-r="${w.w / w.h}" data-view="${k}" aria-label="Enlarge work ${k + 1}">${media(w, w.alt || s.name, k > 3)}</button>
       <figcaption><span class="m">W.${pad(k + 1)}</span>${w.caption ? `<span class="m muted">${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
     main.innerHTML = `<div class="series">
       <div class="label big"><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1><a class="m muted back" href="#/">${s.works.length} works · ← all series</a></div>
@@ -241,7 +245,7 @@
   }
   function seriesNarrow(list, i) {
     const s = list[i];
-    const works = s.works.map((w, k) => `<figure class="work" id="w-${esc(w.id)}"><button type="button" class="tile" data-view="${k}" aria-label="Enlarge work ${k + 1}">${img(w.file, w.alt || s.name, w.w, w.h, k > 1)}</button>
+    const works = s.works.map((w, k) => `<figure class="work" id="w-${esc(w.id)}"><button type="button" class="tile" data-view="${k}" aria-label="Enlarge work ${k + 1}">${media(w, w.alt || s.name, k > 1)}</button>
       <figcaption class="m">W.${pad(k + 1)}${w.caption ? ` <span class="muted">· ${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
     main.innerHTML = `<div class="series">
       <div class="label big"><a class="m muted back" href="#/">← All series</a><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1></div>
@@ -269,19 +273,20 @@
     lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Image viewer');
     lb.innerHTML = `<button type="button" class="lb-close" aria-label="Close"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4L24 24M24 4L4 24" stroke="currentColor" stroke-width="1.5"/></svg></button>
       <button type="button" class="lb-nav lb-prev" aria-label="Previous image">←</button><button type="button" class="lb-nav lb-next" aria-label="Next image">→</button>
-      <figure class="lb-fig"><div class="lb-frame"><img alt="" draggable="false"><span class="lb-shield" aria-hidden="true"></span></div><figcaption class="m"><span class="lb-cap"></span><span class="lb-count muted"></span></figcaption></figure>`;
+      <figure class="lb-fig"><div class="lb-frame"><img alt="" draggable="false"><video muted loop playsinline controls controlslist="nodownload" disablepictureinpicture hidden></video><span class="lb-shield" aria-hidden="true"></span></div><figcaption class="m"><span class="lb-cap"></span><span class="lb-count muted"></span></figcaption></figure>`;
     document.body.appendChild(lb);
     S.cleanup.push(() => { lb.remove(); html.classList.remove('lb-on'); });
-    const im = lb.querySelector('img'); const cap = lb.querySelector('.lb-cap'); const cnt = lb.querySelector('.lb-count');
+    const im = lb.querySelector('img'); const vd = lb.querySelector('video'); const cap = lb.querySelector('.lb-cap'); const cnt = lb.querySelector('.lb-count');
     let k = 0, opener = null;
     const show = (i) => {
       k = (i + s.works.length) % s.works.length; const w = s.works[k];
-      im.src = w.file; im.alt = w.alt || s.name;
+      if (w.video) { im.hidden = true; vd.hidden = false; vd.poster = w.file; vd.src = w.video; vd.play().catch(() => {}); lb.querySelector('.lb-shield').hidden = true; }
+      else { vd.pause(); vd.removeAttribute('src'); vd.hidden = true; im.hidden = false; im.src = w.file; im.alt = w.alt || s.name; lb.querySelector('.lb-shield').hidden = false; }
       cap.textContent = 'W.' + pad(k + 1) + (w.caption ? ' · ' + w.caption : '');
       cnt.textContent = pad(k + 1) + ' / ' + pad(s.works.length);
     };
     const open = (i, from) => { opener = from; show(i); lb.hidden = false; html.classList.add('lb-on'); lb.querySelector('.lb-close').focus(); };
-    const close = () => { lb.hidden = true; html.classList.remove('lb-on'); if (opener) opener.focus({ preventScroll: true }); };
+    const close = () => { vd.pause(); lb.hidden = true; html.classList.remove('lb-on'); if (opener) opener.focus({ preventScroll: true }); };
     listen(main, 'click', (e) => { const t = e.target.closest('[data-view]'); if (t) open(+t.dataset.view, t); });
     lb.querySelector('.lb-close').addEventListener('click', close);
     lb.querySelector(".lb-prev").addEventListener('click', () => show(k - 1));

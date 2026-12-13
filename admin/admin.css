@@ -93,3 +93,5 @@ a{color:inherit}
 input:not([type=checkbox]):not([type=file]),textarea,select{border:1px solid var(--field);border-radius:0;background:var(--white);box-shadow:none;-webkit-appearance:none;appearance:none}
 input:not([type=checkbox]):not([type=file]):focus,textarea:focus,select:focus{border-color:var(--field-focus);outline:none;box-shadow:0 0 0 1px var(--field-focus)}
 input[type=checkbox]{accent-color:var(--ink)}
+
+.wcard .img{position:relative}.vtag{position:absolute;left:6px;bottom:6px;background:#fff;border:1px solid #B9B6AF;font:500 10px "IBM Plex Mono",monospace;padding:2px 5px}

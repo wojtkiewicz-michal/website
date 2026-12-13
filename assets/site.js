@@ -101,7 +101,7 @@
   function splashWide() {
     const list = series();
     main.innerHTML = `<div class="splash">${rowsHTML(list, true)}</div>
-      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Rest on a row to open it · click a work to enter the series</span></div>`;
+      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move over the rows to bring one forward · click a work to enter the series</span></div>`;
     const box = main.querySelector('.splash');
     const rows = [...box.querySelectorAll('.row')];
     const strips = rows.map((r) => r.querySelector('.strip'));
@@ -111,30 +111,52 @@
     });
     const speed = rows.map((_, i) => [9, 12, 7.5, 10.5, 8, 11][i % 6]); // px per second: slow, slightly different per row
     const pos = strips.map(() => 0);
-    let open = -1, hoverTimer = 0;
-    function layout() {
-      const H = box.clientHeight; const n = rows.length;
-      const equal = Math.max(110, Math.floor(H / n));
-      const openH = n === 1 ? H : Math.round(clamp(H * 0.42, 240, 380));
-      const other = n === 1 ? 0 : Math.max(110, Math.floor((H - openH) / (n - 1)));
-      rows.forEach((row, i) => {
-        const h = open < 0 ? equal : i === open ? openH : other;
-        row.style.height = h + 'px';
-        row.classList.toggle('open', open < 0 || i === open);
-        const th = h - 36;
-        row.querySelectorAll('.tile').forEach((t) => { t.style.height = th + 'px'; t.style.width = Math.round(th * +t.dataset.r) + 'px'; });
+    // Rows swell like slow waves: each row's share follows how close the cursor is (not only whether it is over it),
+    // eased by a gentle critically damped spring, so moving between rows glides instead of switching.
+    const n = rows.length;
+    const w = rows.map(() => 1), vel = rows.map(() => 0), tgt = rows.map(() => 1), lastH = rows.map(() => 0);
+    let cursorY = null;
+    const PEAK = n === 1 ? 0 : 2.4, SIGMA = 0.85, OMEGA = 1.25; // swell size, reach (in rows), calmness (lower is slower)
+    function targets() {
+      const H = box.clientHeight, top = box.getBoundingClientRect().top, rowH = H / n;
+      rows.forEach((_, i) => {
+        if (cursorY === null) { tgt[i] = 1; return; }
+        const d = (cursorY - top - (i + 0.5) * rowH) / rowH;
+        tgt[i] = 1 + PEAK * Math.exp(-(d * d) / (2 * SIGMA * SIGMA));
       });
     }
-    layout();
-    const setOpen = (i) => { clearTimeout(hoverTimer); if (open !== i) hoverTimer = setTimeout(() => { open = i; layout(); }, 220); };
-    rows.forEach((row, i) => listen(row, 'mouseenter', () => setOpen(i)));
-    listen(box, 'mouseleave', () => setOpen(-1));
-    S.cleanup.push(() => clearTimeout(hoverTimer));
-    listen(window, 'resize', layout);
+    function apply(force) {
+      const H = box.clientHeight, minH = Math.min(110, H / n), free = H - minH * n, sum = w.reduce((a, b) => a + b, 0);
+      const peak = Math.max(...w);
+      rows.forEach((row, i) => {
+        const h = minH + free * (w[i] / sum);
+        if (!force && Math.abs(h - lastH[i]) < 0.25) return;
+        lastH[i] = h;
+        row.style.height = h.toFixed(1) + 'px';
+        row.style.opacity = String(0.55 + 0.45 * (peak > 1.001 ? (w[i] - 1) / (peak - 1) : 1));
+        const th = h - 36;
+        row.querySelectorAll('.tile').forEach((t) => { t.style.height = th.toFixed(1) + 'px'; t.style.width = (th * +t.dataset.r).toFixed(1) + 'px'; });
+      });
+    }
+    rows.forEach((row) => { row.style.transition = 'none'; row.classList.add('open'); row.querySelectorAll('.tile').forEach((t) => { t.style.transition = 'transform .8s cubic-bezier(.45,0,.15,1)'; }); });
+    apply(true);
+    listen(box, 'mousemove', (e) => { cursorY = e.clientY; targets(); });
+    listen(box, 'mouseleave', () => { cursorY = null; targets(); });
+    listen(window, 'resize', () => { targets(); apply(true); });
+    function waves(dt) {
+      let moving = false;
+      for (let i = 0; i < n; i++) {
+        const a = OMEGA * OMEGA * (tgt[i] - w[i]) - 2 * OMEGA * vel[i];
+        vel[i] += a * dt; w[i] += vel[i] * dt;
+        if (Math.abs(tgt[i] - w[i]) > 0.002 || Math.abs(vel[i]) > 0.002) moving = true;
+      }
+      if (moving) apply(false);
+    }
     let last = performance.now();
     loop(() => {
       const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (reduced) return;
+      if (reduced) { for (let i = 0; i < n; i++) { w[i] = tgt[i]; vel[i] = 0; } apply(false); return; }
+      waves(dt);
       strips.forEach((st, i) => {
         const half = (st.scrollWidth - 24 + 20) / 2; // one copy of the tiles plus one gap (24 = left padding, 20 = gap)
         pos[i] -= speed[i] * dt;

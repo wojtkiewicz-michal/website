@@ -128,7 +128,7 @@
         const wrap = st.parentElement.clientWidth;
         const max = Math.max(0, st.scrollWidth - wrap + 48);
         const target = -mx * max;
-        pos[i] = reduced ? target : lerp(pos[i], target, 0.06 + (i % 3) * 0.015);
+        pos[i] = reduced ? target : lerp(pos[i], target, 0.03 + (i % 3) * 0.0075);
         st.style.transform = `translate3d(${pos[i].toFixed(1)}px,0,0)`;
       });
     });

@@ -153,7 +153,7 @@
   }
   function seriesWide(list, i, startWork) {
     const s = list[i];
-    const works = s.works.map((w, k) => `<figure class="work" data-id="${esc(w.id)}"><a class="tile" data-r="${w.w / w.h}" href="${esc(w.file)}" target="_blank" rel="noopener" aria-label="Open full size">${img(w.file, w.alt || s.name, w.w, w.h, k > 3)}</a>
+    const works = s.works.map((w, k) => `<figure class="work" data-id="${esc(w.id)}"><button type="button" class="tile" data-r="${w.w / w.h}" data-view="${k}" aria-label="Enlarge work ${k + 1}">${img(w.file, w.alt || s.name, w.w, w.h, k > 3)}</button>
       <figcaption><span class="m">W.${pad(k + 1)}</span>${w.caption ? `<span class="m muted">${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
     main.innerHTML = `<div class="series">
       <div class="label big"><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1><a class="m muted back" href="#/">${s.works.length} works · ← all series</a></div>
@@ -164,6 +164,7 @@
       <div class="foot"><span class="m count">01 / ${pad(s.works.length)}</span><div class="progress"><i></i></div>
       <span class="m muted">Scroll to move through the series</span>
       <div class="arrows"><button class="arrow" type="button" aria-label="Previous work">←</button><button class="arrow" type="button" aria-label="Next work">→</button></div></div>`;
+    viewer(s);
     const wrap = main.querySelector('.track-wrap'); const track = main.querySelector('.track');
     const introP = main.querySelector('.intro-panel'); const bar = main.querySelector('.progress i'); const count = main.querySelector('.count');
     const figs = [...track.querySelectorAll('.work')];
@@ -177,14 +178,14 @@
     layout();
     const go = (v) => { tx = clamp(v, 0, max); };
     const stepTo = (dir) => {
-      const left = figs.map((f) => f.offsetLeft);
-      const cur = tx + 1;
-      const next = dir > 0 ? left.find((l) => l > cur + 4) : [...left].reverse().find((l) => l < cur - 4);
-      go(next === undefined ? (dir > 0 ? max : 0) : next - 12);
+      const stops = [0, ...figs.map((f) => clamp(f.offsetLeft - 12, 0, max)), max];
+      const next = dir > 0 ? stops.find((v) => v > tx + 4) : [...stops].reverse().find((v) => v < tx - 4);
+      go(next === undefined ? (dir > 0 ? max : 0) : next);
     };
     if (startWork) { const f = figs.find((el) => el.dataset.id === startWork); if (f) { tx = x = clamp(f.offsetLeft - 12, 0, max); } }
-    listen(window, 'wheel', (e) => { e.preventDefault(); go(tx + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 30 : 1)); }, { passive: false });
+    listen(window, 'wheel', (e) => { e.preventDefault(); if (viewerOpen()) return; go(tx + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 30 : 1)); }, { passive: false });
     listen(window, 'keydown', (e) => {
+      if (viewerOpen()) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); stepTo(1); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepTo(-1); }
       if (e.key === 'Home') go(0); if (e.key === 'End') go(max);
@@ -214,13 +215,14 @@
   }
   function seriesNarrow(list, i) {
     const s = list[i];
-    const works = s.works.map((w, k) => `<figure class="work" id="w-${esc(w.id)}"><a class="tile" href="${esc(w.file)}" target="_blank" rel="noopener" aria-label="Open full size">${img(w.file, w.alt || s.name, w.w, w.h, k > 1)}</a>
+    const works = s.works.map((w, k) => `<figure class="work" id="w-${esc(w.id)}"><button type="button" class="tile" data-view="${k}" aria-label="Enlarge work ${k + 1}">${img(w.file, w.alt || s.name, w.w, w.h, k > 1)}</button>
       <figcaption class="m">W.${pad(k + 1)}${w.caption ? ` <span class="muted">· ${esc(w.caption)}</span>` : ''}</figcaption></figure>`).join('');
     main.innerHTML = `<div class="series">
       <div class="label big"><a class="m muted back" href="#/">← All series</a><span class="m muted">${code(i)}</span><h1 class="name" style="margin:0">${esc(s.name)}</h1></div>
       <div class="intro-panel">${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}${metaLines(s)}</div>
       ${works}${nextLink(list, i)}</div>
       <div class="bar m" aria-hidden="true"><span>${esc(s.name)}</span><span class="count"></span></div>`;
+    viewer(s);
     const bar = main.querySelector('.bar'); const count = bar.querySelector('.count');
     const figs = [...main.querySelectorAll('.work')];
     const update = () => {
@@ -231,6 +233,47 @@
     };
     listen(window, 'scroll', update, { passive: true }); update();
     const r = route(); if (r.work) { const f = document.getElementById('w-' + r.work); if (f) f.scrollIntoView(); }
+  }
+
+  // ---------- image viewer (enlarges inside the site)
+  const viewerOpen = () => !!document.querySelector('.lb:not([hidden])');
+  function viewer(s) {
+    const lb = document.createElement('div');
+    lb.className = 'lb'; lb.hidden = true;
+    lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Image viewer');
+    lb.innerHTML = `<button type="button" class="lb-close" aria-label="Close"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4L24 24M24 4L4 24" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <button type="button" class="lb-nav lb-prev" aria-label="Previous image">←</button><button type="button" class="lb-nav lb-next" aria-label="Next image">→</button>
+      <figure class="lb-fig"><div class="lb-frame"><img alt="" draggable="false"><span class="lb-shield" aria-hidden="true"></span></div><figcaption class="m"><span class="lb-cap"></span><span class="lb-count muted"></span></figcaption></figure>`;
+    document.body.appendChild(lb);
+    S.cleanup.push(() => { lb.remove(); html.classList.remove('lb-on'); });
+    const im = lb.querySelector('img'); const cap = lb.querySelector('.lb-cap'); const cnt = lb.querySelector('.lb-count');
+    let k = 0, opener = null;
+    const show = (i) => {
+      k = (i + s.works.length) % s.works.length; const w = s.works[k];
+      im.src = w.file; im.alt = w.alt || s.name;
+      cap.textContent = 'W.' + pad(k + 1) + (w.caption ? ' · ' + w.caption : '');
+      cnt.textContent = pad(k + 1) + ' / ' + pad(s.works.length);
+    };
+    const open = (i, from) => { opener = from; show(i); lb.hidden = false; html.classList.add('lb-on'); lb.querySelector('.lb-close').focus(); };
+    const close = () => { lb.hidden = true; html.classList.remove('lb-on'); if (opener) opener.focus({ preventScroll: true }); };
+    listen(main, 'click', (e) => { const t = e.target.closest('[data-view]'); if (t) open(+t.dataset.view, t); });
+    lb.querySelector('.lb-close').addEventListener('click', close);
+    lb.querySelector(".lb-prev").addEventListener('click', () => show(k - 1));
+    lb.querySelector(".lb-next").addEventListener('click', () => show(k + 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+    listen(window, 'keydown', (e) => {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); show(k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); show(k - 1); }
+      else if (e.key === 'Tab') { // keep focus inside the viewer
+        const f = [...lb.querySelectorAll('button')]; const i = f.indexOf(document.activeElement);
+        e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    let sx = null; // swipe on touch screens
+    lb.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', (e) => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) show(k + (d < 0 ? 1 : -1)); sx = null; });
   }
 
   // ---------- text pages
@@ -247,6 +290,10 @@
     if (s.instagram) { const h = s.instagram.replace(/^@/, ''); links.push(`<a href="https://www.instagram.com/${encodeURIComponent(h)}/" rel="noopener">Instagram · @${esc(h)}</a>`); }
     textPage('Contact', `<p>For prints, editions and commissions, get in touch.</p><div class="links">${links.join('') || '<p class="muted">[Add an email address in the portal.]</p>'}</div>`);
   }
+
+  // ---------- image protection: no right-click save or drag on images
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('img, .tile, .lb-frame')) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (e.target.closest('img')) e.preventDefault(); });
 
   // ---------- start
   fetch('content/site.json', { cache: 'no-cache' })

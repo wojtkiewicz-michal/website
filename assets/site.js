@@ -101,41 +101,45 @@
   function splashWide() {
     const list = series();
     main.innerHTML = `<div class="splash">${rowsHTML(list, true)}</div>
-      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move sideways to drift through each series · hover a row to open it</span></div>`;
+      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Rest on a row to open it · click a work to enter the series</span></div>`;
     const box = main.querySelector('.splash');
     const rows = [...box.querySelectorAll('.row')];
     const strips = rows.map((r) => r.querySelector('.strip'));
+    // each strip holds its tiles twice so it can drift left without end
+    strips.forEach((st) => {
+      [...st.children].forEach((t) => { const c = t.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; st.appendChild(c); });
+    });
+    const speed = rows.map((_, i) => [9, 12, 7.5, 10.5, 8, 11][i % 6]); // px per second: slow, slightly different per row
     const pos = strips.map(() => 0);
-    let open = 0, mx = 0;
+    let open = -1, hoverTimer = 0;
     function layout() {
       const H = box.clientHeight; const n = rows.length;
+      const equal = Math.max(110, Math.floor(H / n));
       const openH = n === 1 ? H : Math.round(clamp(H * 0.42, 240, 380));
       const other = n === 1 ? 0 : Math.max(110, Math.floor((H - openH) / (n - 1)));
       rows.forEach((row, i) => {
-        const h = i === open ? openH : other;
+        const h = open < 0 ? equal : i === open ? openH : other;
         row.style.height = h + 'px';
-        row.classList.toggle('open', i === open);
+        row.classList.toggle('open', open < 0 || i === open);
         const th = h - 36;
         row.querySelectorAll('.tile').forEach((t) => { t.style.height = th + 'px'; t.style.width = Math.round(th * +t.dataset.r) + 'px'; });
       });
     }
     layout();
-    // open a row only once the cursor has rested on it, so passing over rows does not trigger a change
-    let hoverTimer = 0;
-    rows.forEach((row, i) => {
-      listen(row, 'mouseenter', () => { clearTimeout(hoverTimer); if (open !== i) hoverTimer = setTimeout(() => { open = i; layout(); }, 220); });
-      listen(row, 'mouseleave', () => clearTimeout(hoverTimer));
-    });
+    const setOpen = (i) => { clearTimeout(hoverTimer); if (open !== i) hoverTimer = setTimeout(() => { open = i; layout(); }, 220); };
+    rows.forEach((row, i) => listen(row, 'mouseenter', () => setOpen(i)));
+    listen(box, 'mouseleave', () => setOpen(-1));
     S.cleanup.push(() => clearTimeout(hoverTimer));
-    listen(window, 'mousemove', (e) => { mx = clamp(e.clientX / innerWidth, 0, 1); });
     listen(window, 'resize', layout);
+    let last = performance.now();
     loop(() => {
+      const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (reduced) return;
       strips.forEach((st, i) => {
-        const wrap = st.parentElement.clientWidth;
-        const max = Math.max(0, st.scrollWidth - wrap + 48);
-        const target = -mx * max;
-        pos[i] = reduced ? target : lerp(pos[i], target, 0.014 + (i % 3) * 0.003);
-        st.style.transform = `translate3d(${pos[i].toFixed(1)}px,0,0)`;
+        const half = (st.scrollWidth - 24 + 20) / 2; // one copy of the tiles plus one gap (24 = left padding, 20 = gap)
+        pos[i] -= speed[i] * dt;
+        if (-pos[i] >= half) pos[i] += half;
+        st.style.transform = `translate3d(${pos[i].toFixed(2)}px,0,0)`;
       });
     });
   }

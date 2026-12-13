@@ -1,4 +1,4 @@
-:root{--ink:#1C1C1B;--body:#45433E;--muted:#66635C;--line:#D9D7D2;--g1:#F1F0EC;--g2:#E6E4DF;--white:#FFFFFF;--warn:#A3341E;--ok:#2F6B3B;
+:root{--ink:#1C1C1B;--body:#45433E;--muted:#66635C;--line:#D9D7D2;--g1:#F1F0EC;--field:#B9B6AF;--field-focus:#66635C;--g2:#E6E4DF;--white:#FFFFFF;--warn:#A3341E;--ok:#2F6B3B;
 --sans:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--white);color:var(--ink);font-family:var(--sans);font-size:15px}
@@ -39,7 +39,7 @@ a{color:inherit}
 .item .x{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .item.off .lbl{color:var(--muted);text-decoration:line-through}
 .newseries{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--ink);background:var(--white)}
-.newseries input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);padding:0 10px;background:var(--white)}
+.newseries input{flex:1;min-width:0;min-height:44px;padding:0 10px}
 
 .work-area{background:var(--white);border:1px solid var(--ink);display:flex;flex-direction:column;min-height:0}
 .scroll{overflow-y:auto;flex:1;padding:24px}
@@ -47,8 +47,8 @@ a{color:inherit}
 .field{display:flex;flex-direction:column;gap:6px}
 .field.w2{grid-column:span 2}.field.w4{grid-column:1 / -1}
 .field label{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.field input,.field textarea{border:1px solid var(--line);background:var(--white);padding:10px 12px;min-height:44px;font-size:15px}
-.field input:focus,.field textarea:focus{border-color:var(--ink);outline:none}
+.field input,.field textarea{padding:10px 12px;min-height:44px;font-size:15px}
+
 .field textarea{min-height:120px;resize:vertical;line-height:1.5}
 .field .hint{font-size:13px;color:var(--muted)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}
@@ -57,17 +57,17 @@ a{color:inherit}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 
 .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;max-width:1100px;margin-top:16px}
-.wcard{border:1px solid var(--ink);display:flex;flex-direction:column;background:var(--white)}
-.wcard .img{aspect-ratio:4/5;background:#ECE9E2;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid var(--ink)}
+.wcard{border:1px solid var(--field);display:flex;flex-direction:column;background:var(--white)}
+.wcard .img{aspect-ratio:4/5;background:#ECE9E2;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid var(--field)}
 .wcard .img img{width:100%;height:100%;object-fit:contain}
 .wcard .meta{display:grid;grid-template-columns:48px 1fr;border-bottom:1px solid var(--line)}
 .wcard .meta span{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-family:var(--mono);font-size:13px}
 .wcard .meta .new{justify-content:flex-start;padding:0 10px;border:0;color:var(--ok)}
 .wcard .meta .dims{justify-content:flex-start;padding:0 10px;border:0;color:var(--muted)}
 .wcard .fields{padding:10px;display:flex;flex-direction:column;gap:8px}
-.wcard .fields input{border:1px solid var(--line);padding:8px 10px;min-height:40px;font-size:14px;width:100%}
+.wcard .fields input{padding:8px 10px;min-height:40px;font-size:14px;width:100%}
 .wcard .row{display:flex;gap:6px;justify-content:space-between}
-.drop{border:1px dashed #8A877F;padding:28px;text-align:center;max-width:1100px;margin-top:16px;color:var(--muted);background:var(--g1)}
+.drop{border:1px solid var(--field);padding:28px;text-align:center;max-width:1100px;margin-top:16px;color:var(--muted);background:var(--g1)}
 .drop.over{border-color:var(--ink);background:var(--g2);color:var(--ink)}
 .drop input{display:none}
 
@@ -88,3 +88,8 @@ a{color:inherit}
   .field.w2{grid-column:1 / -1}
   .works{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 }
+
+/* every field: thin grey frame, darker than the grey fill */
+input:not([type=checkbox]):not([type=file]),textarea,select{border:1px solid var(--field);border-radius:0;background:var(--white);box-shadow:none;-webkit-appearance:none;appearance:none}
+input:not([type=checkbox]):not([type=file]):focus,textarea:focus,select:focus{border-color:var(--field-focus);outline:none;box-shadow:0 0 0 1px var(--field-focus)}
+input[type=checkbox]{accent-color:var(--ink)}

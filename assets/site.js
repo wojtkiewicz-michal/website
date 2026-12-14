@@ -84,7 +84,7 @@
       S.wide ? seriesWide(list, i, r.work) : seriesNarrow(list, i);
     } else if (r.page === 'about') { document.title = 'About · ' + name; about(); }
     else if (r.page === 'contact') { document.title = 'Contact · ' + name; contact(); }
-    else { document.title = name; S.wide ? splashWide() : splashNarrow(); }
+    else { document.title = name; S.wide ? (new URLSearchParams(location.search).get('m') === 'waves' ? splashWide() : splashLight()) : splashNarrow(); }
     if (!S.first) main.focus({ preventScroll: true });
     S.first = false;
   }
@@ -182,6 +182,65 @@
         if (half > 0) { while (-pos[i] >= half) pos[i] += half; while (pos[i] > 0) pos[i] -= half; }
         st.style.transform = `translate3d(${pos[i].toFixed(2)}px,0,0)`;
       });
+    });
+  }
+  // Light table: rows equal and still, works slightly muted. The cursor is a soft light that brings nearby works up,
+  // and its place across the row it is over maps, slowly, to a place in that row. Nothing moves on its own.
+  function splashLight() {
+    const list = series();
+    main.innerHTML = `<div class="splash light">${rowsHTML(list, true)}</div>
+      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move across a row to look along it · click a work to enter the series</span></div>`;
+    const box = main.querySelector('.splash');
+    const IDLE = 0.4, RX = 280, RY = 190, EASE_X = 1.4, EASE_F = 2.6;
+    const R = [...box.querySelectorAll('.row')].map((row) => {
+      const strip = row.querySelector('.strip'), wrap = row.querySelector('.strip-wrap');
+      return { row, strip, wrap, tiles: [...strip.querySelectorAll('.tile')].map((el) => ({ el, f: IDLE, c: 0, w: 0 })), x: 0, tx: 0 };
+    });
+    let cx = null, cy = null, dirty = true;
+    function layout() {
+      const H = box.clientHeight, n = R.length, h = Math.max(110, H / n);
+      R.forEach((o) => {
+        o.row.classList.add('open'); o.row.style.transition = 'none'; o.row.style.opacity = '1';
+        o.row.style.height = h.toFixed(1) + 'px';
+        const th = h - 36;
+        o.tiles.forEach((t) => { t.el.style.transition = 'none'; t.el.style.height = th.toFixed(1) + 'px'; t.el.style.width = (th * +t.el.dataset.r).toFixed(1) + 'px'; });
+      });
+      R.forEach((o) => {
+        o.max = Math.max(0, o.strip.scrollWidth - o.wrap.clientWidth + 24);
+        o.tiles.forEach((t) => { t.c = t.el.offsetLeft + t.el.offsetWidth / 2; });
+        o.tx = clamp(o.tx, -o.max, 0); o.x = clamp(o.x, -o.max, 0);
+      });
+      dirty = true;
+    }
+    layout();
+    listen(box, 'mousemove', (e) => { cx = e.clientX; cy = e.clientY; dirty = true; });
+    listen(box, 'mouseleave', () => { cx = cy = null; dirty = true; });
+    listen(window, 'resize', layout);
+    let last = performance.now();
+    loop(() => {
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const k = reduced ? 1 : Math.min(1, EASE_X * dt), kf = reduced ? 1 : Math.min(1, EASE_F * dt);
+      let busy = dirty; dirty = false;
+      R.forEach((o) => {
+        const r = o.wrap.getBoundingClientRect();
+        if (cy !== null && cy >= r.top && cy < r.bottom) { // the row under the cursor looks along itself
+          const u = clamp((cx - r.left - r.width * 0.08) / (r.width * 0.84), 0, 1);
+          o.tx = -u * o.max;
+        }
+        if (Math.abs(o.tx - o.x) > 0.2) { o.x += (o.tx - o.x) * k; busy = true; } else o.x = o.tx;
+        o.strip.style.transform = `translate3d(${o.x.toFixed(1)}px,0,0)`;
+        const my = (r.top + r.bottom) / 2;
+        o.tiles.forEach((t) => {
+          let want = IDLE;
+          if (cx !== null) { const dx = (r.left + 0 + t.c + o.x - cx) / RX, dy = (my - cy) / RY; want = IDLE * 0.6 + (1 - IDLE * 0.6) * Math.exp(-(dx * dx + dy * dy)); }
+          if (Math.abs(want - t.f) < 0.004) { if (t.f === want) return; t.f = want; } else { t.f += (want - t.f) * kf; busy = true; }
+          const f = t.f;
+          t.el.style.filter = `saturate(${(0.2 + 0.8 * f).toFixed(3)}) brightness(${(0.94 + 0.06 * f).toFixed(3)})`;
+          t.el.style.opacity = (0.55 + 0.45 * f).toFixed(3);
+          t.el.style.transform = `scale(${(1 + 0.025 * Math.max(0, f - IDLE) / (1 - IDLE)).toFixed(4)})`;
+        });
+      });
+      return busy;
     });
   }
   function splashNarrow() {

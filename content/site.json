@@ -195,6 +195,27 @@
           "alt": "Birch, placeholder 5"
         }
       ]
+    },
+    {
+      "id": "mechanical-murmuration",
+      "name": "Mechanical Murmuration",
+      "year": "2026",
+      "medium": "",
+      "sheet": "",
+      "edition": "",
+      "intro": "Test post",
+      "published": true,
+      "works": [
+        {
+          "id": "wmxn1e9tvr18",
+          "file": "images/mechanical-murmuration/wmxn1e9tvr18.jpg",
+          "thumb": "images/mechanical-murmuration/wmxn1e9tvr18-t.jpg",
+          "w": 3508,
+          "h": 4967,
+          "caption": "Mechanical Murmuration · Variation 2 · print v002",
+          "alt": "Mechanical Murmuration · Variation 2 · print v002"
+        }
+      ]
     }
   ]
 }

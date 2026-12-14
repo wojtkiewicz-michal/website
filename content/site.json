@@ -216,6 +216,27 @@
           "alt": "Mechanical Murmuration · Variation 2 · print v002"
         }
       ]
+    },
+    {
+      "id": "mechanical-murmuration-2",
+      "name": "Mechanical Murmuration",
+      "year": "2026",
+      "medium": "",
+      "sheet": "",
+      "edition": "",
+      "intro": "Test publication",
+      "published": true,
+      "works": [
+        {
+          "id": "wmxn91w8acog",
+          "file": "images/mechanical-murmuration-2/wmxn91w8acog.jpg",
+          "thumb": "images/mechanical-murmuration-2/wmxn91w8acog-t.jpg",
+          "w": 3508,
+          "h": 4967,
+          "caption": "Mechanical Murmuration · Variation 2 · print v002",
+          "alt": "Mechanical Murmuration · Variation 2 · print v002"
+        }
+      ]
     }
   ]
 }

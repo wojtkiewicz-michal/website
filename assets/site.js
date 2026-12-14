@@ -105,7 +105,7 @@
   function splashWide() {
     const list = series();
     main.innerHTML = `<div class="splash">${rowsHTML(list, true)}</div>
-      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move over the rows to bring one forward · click a work to enter the series</span></div>`;
+      <div class="foot"><span class="m">Series · ${list.length}</span><span class="m muted">Move over the rows to bring one forward · left or right to scroll it · click a work to enter the series</span></div>`;
     const box = main.querySelector('.splash');
     const rows = [...box.querySelectorAll('.row')];
     const strips = rows.map((r) => r.querySelector('.strip'));
@@ -119,7 +119,10 @@
     // eased by a gentle critically damped spring, so moving between rows glides instead of switching.
     const n = rows.length;
     const w = rows.map(() => 1), vel = rows.map(() => 0), tgt = rows.map(() => 1), lastH = rows.map(() => 0);
-    let cursorY = null;
+    let cursorY = null, cursorX = null;
+    // Left-right: the cursor's place across the screen steers the row it is over. Left of centre scrolls the tiles right
+    // (bringing earlier works in), right of centre scrolls them left. A calm zone in the middle holds them still to click.
+    const vx = strips.map((_, i) => -speed[i]), MAXV = 260, DEAD = 0.12, VEASE = 2.2;
     const PEAK = n === 1 ? 0 : 2.4, SIGMA = 0.85, OMEGA = 1.25; // swell size, reach (in rows), calmness (lower is slower)
     function targets() {
       const H = box.clientHeight, top = box.getBoundingClientRect().top, rowH = H / n;
@@ -144,8 +147,15 @@
     }
     rows.forEach((row) => { row.style.transition = 'none'; row.classList.add('open'); row.querySelectorAll('.tile').forEach((t) => { t.style.transition = 'transform .8s cubic-bezier(.45,0,.15,1)'; }); });
     apply(true);
-    listen(box, 'mousemove', (e) => { cursorY = e.clientY; targets(); });
-    listen(box, 'mouseleave', () => { cursorY = null; targets(); });
+    listen(box, 'mousemove', (e) => { cursorY = e.clientY; cursorX = e.clientX; targets(); });
+    listen(box, 'mouseleave', () => { cursorY = null; cursorX = null; targets(); });
+    function steer() { // -1 at the left edge, 0 in the calm middle, +1 at the right edge, eased so it starts gently
+      if (cursorX === null) return null;
+      const r = box.getBoundingClientRect(), u = ((cursorX - r.left) / r.width) * 2 - 1, a = Math.abs(u);
+      if (a <= DEAD) return 0;
+      const k = Math.min(1, (a - DEAD) / (1 - DEAD));
+      return Math.sign(u) * k * k;
+    }
     listen(window, 'resize', () => { targets(); apply(true); });
     function waves(dt) {
       let moving = false;
@@ -161,10 +171,15 @@
       const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
       if (reduced) { for (let i = 0; i < n; i++) { w[i] = tgt[i]; vel[i] = 0; } apply(false); return; }
       waves(dt);
+      const s = steer(), peak = Math.max(...w);
       strips.forEach((st, i) => {
         const half = (st.scrollWidth - 24 + 20) / 2; // one copy of the tiles plus one gap (24 = left padding, 20 = gap)
-        pos[i] -= speed[i] * dt;
-        if (-pos[i] >= half) pos[i] += half;
+        // how much this row listens to the cursor: fully for the row under it, fading with distance
+        const f = s === null || peak <= 1.001 ? (s === null ? 0 : 1) : Math.max(0, Math.min(1, (w[i] - 1) / (peak - 1)));
+        const want = s === null ? -speed[i] : (1 - f) * -speed[i] + f * (-s * MAXV);
+        vx[i] += (want - vx[i]) * Math.min(1, VEASE * dt); // eased, so speed changes glide
+        pos[i] += vx[i] * dt;
+        if (half > 0) { while (-pos[i] >= half) pos[i] += half; while (pos[i] > 0) pos[i] -= half; }
         st.style.transform = `translate3d(${pos[i].toFixed(2)}px,0,0)`;
       });
     });

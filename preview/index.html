@@ -5,26 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Michal Wojtkiewicz (preview)</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="p.css?v=1">
+<link rel="stylesheet" href="p.css?v=2">
 </head>
 <body>
 <aside class="side" id="side">
   <a class="name" href="#/">Michal<br>Wojtkiewicz</a>
-  <span class="what">Photography and generative art</span>
+  <span class="what">New media art</span>
   <button class="menu-btn" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav id="nav" aria-label="Site">
     <a href="#/" data-r="">Work</a>
-    <a href="#/shop" data-r="shop">Shop</a>
     <a href="#/about" data-r="about">About</a>
     <a href="#/contact" data-r="contact">Contact</a>
+    <span class="dash" aria-hidden="true"></span>
+    <a href="#/shop" data-r="shop">Shop</a>
   </nav>
-  <div class="foot"><a href="#" id="ig">Instagram</a><a href="#/contact" id="mail"></a><span class="mono">Glasgow</span></div>
+  <div class="foot">
+    <a href="#" id="ig" class="ig" aria-label="Instagram" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg></a>
+    <span class="mono note">© <span id="year"></span> Michal Wojtkiewicz<br>Made in Scotland</span>
+  </div>
 </aside>
 <main class="main" id="main"><noscript><p style="padding:28px">This preview needs JavaScript.</p></noscript></main>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Work"><div class="bar"><span class="mono" id="lb-n"></span><button id="lb-x">Close</button></div><div class="pic"><img id="lb-img" alt=""></div><div class="det" id="lb-det"></div></div>
-<nav class="switch" aria-label="Preview option"><a href="?v=1" id="sw1">Option 1</a><a href="?v=3" id="sw3">Option 3</a></nav>
-<script src="p.js?v=1"></script>
+<nav class="opts mono" id="opts" aria-label="Preview options"></nav>
+<script src="p.js?v=2"></script>
 </body>
 </html>

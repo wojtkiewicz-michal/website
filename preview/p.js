@@ -2,9 +2,17 @@
 // URL options to compare: v = splash (1: sheet over film, 3: film behind everything), t = title size (s, m, l), f = title font (a, b, c).
 (() => {
   const Q = new URLSearchParams(location.search);
-  const opt = { v: Q.get('v') === '3' ? '3' : '1', t: ['s', 'm', 'l'].includes(Q.get('t')) ? Q.get('t') : 'm', f: ['a', 'b', 'c'].includes(Q.get('f')) ? Q.get('f') : 'a' };
-  const V = +opt.v;
-  document.body.classList.add('v' + V, 't-' + opt.t, 'f-' + opt.f);
+  const pick = (k, vals, d) => (vals.includes(Q.get(k)) ? Q.get(k) : d);
+  const opt = { sub: pick('sub', ['a', 'b', 'c'], 'a'), ink: pick('ink', ['k', 'dg', 'mg', 'br'], 'k'), g: pick('g', ['w', 'b'], 'w') };
+  const V = 3;
+  document.body.classList.add('v3', 't-s', 'f-a', 'sub-' + opt.sub);
+  document.body.dataset.ink = opt.ink; document.body.dataset.ground = opt.g;
+  // light / dark, remembered on this device
+  const modeBtn = document.getElementById('mode');
+  const setMode = (m) => { document.documentElement.dataset.theme = m; modeBtn.setAttribute('aria-pressed', String(m === 'dark')); document.getElementById('mode-l').textContent = m === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('site.mode', m); } catch {} };
+  let saved = 'light'; try { saved = localStorage.getItem('site.mode') || 'light'; } catch {}
+  setMode(saved);
+  modeBtn.addEventListener('click', () => setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   const main = document.getElementById('main'), side = document.getElementById('side');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = () => matchMedia('(max-width: 899px)').matches;
@@ -14,10 +22,10 @@
 
   // ------------------------------------------------------------ comparison panel
   const panel = document.getElementById('opts');
-  const link = (k, v) => { const o = { ...opt, [k]: v }; return `?v=${o.v}&t=${o.t}&f=${o.f}${location.hash}`; };
+  const link = (k, v) => { const o = { ...opt, [k]: v }; return `?sub=${o.sub}&ink=${o.ink}&g=${o.g}${location.hash}`; };
   const drawPanel = () => {
     const row = (k, label, vals) => `<div><span>${label}</span>${vals.map(([v, l]) => `<a href="${link(k, v)}" ${opt[k] === v ? 'aria-current="true"' : ''}>${l}</a>`).join('')}</div>`;
-    panel.innerHTML = row('v', 'Splash', [['1', '1'], ['3', '3']]) + row('t', 'Title', [['s', 'S'], ['m', 'M'], ['l', 'L']]) + row('f', 'Font', [['a', 'Syne'], ['b', 'Archivo'], ['c', 'Big Shoulders']]);
+    panel.innerHTML = row('sub', 'Subtitle', [['a', 'A'], ['b', 'B'], ['c', 'C']]) + row('ink', 'Ink', [['k', 'Black'], ['dg', 'Dark grey'], ['mg', 'Mid grey'], ['br', 'Brown']]) + row('g', 'Ground', [['w', 'White, black lines'], ['b', 'Beige, white lines']]);
   };
 
   // ------------------------------------------------------------ data: placeholder projects, site text from the live site
@@ -50,7 +58,7 @@
     if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home();
     if (r) scrollTo(0, 0);
   }
-  const foot = () => `<footer class="pfoot mono"><span>© ${new Date().getFullYear()} Michal Wojtkiewicz. All works © the artist.</span><span>Made in Scotland</span></footer>`;
+  const foot = () => '';
 
   // ------------------------------------------------------------ home: film, then one cell per project
   function home() {

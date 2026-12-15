@@ -2,10 +2,8 @@
 // URL options to compare: v = splash (1: sheet over film, 3: film behind everything), t = title size (s, m, l), f = title font (a, b, c).
 (() => {
   const Q = new URLSearchParams(location.search);
-  const pick = (k, vals, d) => (vals.includes(Q.get(k)) ? Q.get(k) : d);
-  const opt = { sub: pick('sub', ['a', 'b', 'c'], 'c') };
-  const V = 3;
-  document.body.classList.add('v3', 't-s', 'f-a', 'sub-' + opt.sub);
+      const V = 3;
+  document.body.classList.add('v3', 't-s', 'f-a', 'sub-c');
   // light / dark, remembered on this device
   const modeBtn = document.getElementById('mode');
   const setMode = (m) => { document.documentElement.dataset.theme = m; modeBtn.setAttribute('aria-pressed', String(m === 'dark')); document.querySelectorAll('.mode span').forEach((x) => { x.textContent = m === 'dark' ? 'Light' : 'Dark'; }); try { localStorage.setItem('site.mode', m); } catch {} };
@@ -25,14 +23,6 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => 'N°' + String(n).padStart(3, '0');
   let SITE = null, P = [], works = [], off = () => {};
-
-  // ------------------------------------------------------------ comparison panel
-  const panel = document.getElementById('opts');
-  const link = (k, v) => { const o = { ...opt, [k]: v }; return `?sub=${o.sub}${location.hash}`; };
-  const drawPanel = () => {
-    const row = (k, label, vals) => `<div><span>${label}</span>${vals.map(([v, l]) => `<a href="${link(k, v)}" ${opt[k] === v ? 'aria-current="true"' : ''}>${l}</a>`).join('')}</div>`;
-    panel.innerHTML = row('sub', 'Subtitle', [['a', 'A'], ['b', 'B'], ['c', 'C']]);
-  };
 
   // ------------------------------------------------------------ data: placeholder projects, site text from the live site
   Promise.all([fetch('../content/site.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('art/projects.json').then((r) => r.json())]).then(([site, projects]) => {
@@ -58,10 +48,11 @@
   // ------------------------------------------------------------ router
   function route() {
     if (!P.length) return;
-    off(); off = () => {}; drawPanel();
+    off(); off = () => {};
     side.classList.remove('open', 'on-film'); setWipe(1); document.getElementById('menu').setAttribute('aria-expanded', 'false');
     const [r, a] = location.hash.replace(/^#\/?/, '').split('/');
     document.querySelectorAll('.side nav a').forEach((x) => { if (x.dataset.r === (r === 'p' ? '' : r || '')) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    document.body.classList.toggle('is-home', !r);
     if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home();
     if (r) scrollTo(0, 0);
   }
@@ -119,11 +110,11 @@
       const v = vs[at];
       stage.innerHTML = `<div class="views">${v.map((w) => `<figure><img src="${esc(w.file)}" alt="${esc(w.title)}"></figure>`).join('')}</div>
         <span class="mono count">${at + 1} / ${vs.length}</span>
-        ${vs.length > 1 ? '<button class="half prev" aria-label="Previous"></button><button class="half next" aria-label="Next"></button>' : ''}
-        <button class="mono full" data-n="${v[0].n}">View larger</button>`;
+        ${vs.length > 1 ? '<button class="third prev" aria-label="Previous"></button><button class="third next" aria-label="Next"></button>' : ''}
+        <button class="third zoom${vs.length > 1 ? '' : ' all'}" data-n="${v[0].n}" aria-label="View larger"></button>`;
       strip.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(v.some((w) => w.id === b.dataset.id))));
       stage.querySelector('.prev')?.addEventListener('click', () => go(-1)); stage.querySelector('.next')?.addEventListener('click', () => go(1));
-      stage.querySelector('.full').addEventListener('click', (e) => openWork(works.find((w) => w.n === +e.currentTarget.dataset.n)));
+      stage.querySelector('.zoom').addEventListener('click', (e) => openWork(works.find((w) => w.n === +e.currentTarget.dataset.n)));
     };
     const go = (d) => { at = (at + d + vs.length) % vs.length; paint(); };
     strip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (phone()) { openWork(p.works.find((w) => w.id === b.dataset.id)); return; } at = vs.findIndex((v) => v.some((w) => w.id === b.dataset.id)); paint(); });

@@ -3,17 +3,23 @@
 (() => {
   const Q = new URLSearchParams(location.search);
   const pick = (k, vals, d) => (vals.includes(Q.get(k)) ? Q.get(k) : d);
-  const opt = { sub: pick('sub', ['a', 'b', 'c'], 'a'), ink: pick('ink', ['k', 'dg', 'mg', 'br'], 'k'), g: pick('g', ['w', 'b'], 'w') };
+  const opt = { sub: pick('sub', ['a', 'b', 'c'], 'c') };
   const V = 3;
   document.body.classList.add('v3', 't-s', 'f-a', 'sub-' + opt.sub);
-  document.body.dataset.ink = opt.ink; document.body.dataset.ground = opt.g;
   // light / dark, remembered on this device
   const modeBtn = document.getElementById('mode');
-  const setMode = (m) => { document.documentElement.dataset.theme = m; modeBtn.setAttribute('aria-pressed', String(m === 'dark')); document.getElementById('mode-l').textContent = m === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('site.mode', m); } catch {} };
+  const setMode = (m) => { document.documentElement.dataset.theme = m; modeBtn.setAttribute('aria-pressed', String(m === 'dark')); document.querySelectorAll('.mode span').forEach((x) => { x.textContent = m === 'dark' ? 'Light' : 'Dark'; }); try { localStorage.setItem('site.mode', m); } catch {} };
   let saved = 'light'; try { saved = localStorage.getItem('site.mode') || 'light'; } catch {}
   setMode(saved);
   modeBtn.addEventListener('click', () => setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   const main = document.getElementById('main'), side = document.getElementById('side');
+  // a light copy of the column sits under it on the film; the real column is revealed from the left as its sheet slides in,
+  // so the type is grey over the sheet and light over the film, split exactly at the sheet's edge
+  const ghost = side.cloneNode(true); ghost.id = 'side-ghost'; ghost.classList.add('ghost'); ghost.setAttribute('aria-hidden', 'true');
+  ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); ghost.querySelectorAll('a, button').forEach((n) => n.setAttribute('tabindex', '-1'));
+  side.after(ghost);
+  ghost.querySelector('.mode').addEventListener('click', () => document.getElementById('mode').click());
+  const setWipe = (k) => document.documentElement.style.setProperty('--wipe', String(k));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = () => matchMedia('(max-width: 899px)').matches;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,18 +28,19 @@
 
   // ------------------------------------------------------------ comparison panel
   const panel = document.getElementById('opts');
-  const link = (k, v) => { const o = { ...opt, [k]: v }; return `?sub=${o.sub}&ink=${o.ink}&g=${o.g}${location.hash}`; };
+  const link = (k, v) => { const o = { ...opt, [k]: v }; return `?sub=${o.sub}${location.hash}`; };
   const drawPanel = () => {
     const row = (k, label, vals) => `<div><span>${label}</span>${vals.map(([v, l]) => `<a href="${link(k, v)}" ${opt[k] === v ? 'aria-current="true"' : ''}>${l}</a>`).join('')}</div>`;
-    panel.innerHTML = row('sub', 'Subtitle', [['a', 'A'], ['b', 'B'], ['c', 'C']]) + row('ink', 'Ink', [['k', 'Black'], ['dg', 'Dark grey'], ['mg', 'Mid grey'], ['br', 'Brown']]) + row('g', 'Ground', [['w', 'White, black lines'], ['b', 'Beige, white lines']]);
+    panel.innerHTML = row('sub', 'Subtitle', [['a', 'A'], ['b', 'B'], ['c', 'C']]);
   };
 
   // ------------------------------------------------------------ data: placeholder projects, site text from the live site
   Promise.all([fetch('../content/site.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('art/projects.json').then((r) => r.json())]).then(([site, projects]) => {
     SITE = site.site; P = projects; let n = 0;
     P.forEach((p, pi) => { p.n = pi + 1; p.works.forEach((w, i) => { w.n = ++n; w.p = p; w.i = i; w.title = `${p.name} ${String(i + 1).padStart(2, '0')}`; }); works.push(...p.works); });
+    document.querySelectorAll('.side .ig').forEach((x) => { x.href = 'https://instagram.com/' + (SITE.instagram || '').replace(/^@/, ''); });
     const ig = document.getElementById('ig'); ig.href = 'https://instagram.com/' + (SITE.instagram || '').replace(/^@/, '');
-    document.getElementById('year').textContent = new Date().getFullYear();
+    document.querySelectorAll('.note').forEach((x) => { x.innerHTML = `© ${new Date().getFullYear()} Michal Wojtkiewicz<br>Made in Scotland`; });
     route();
   });
   addEventListener('hashchange', route);
@@ -52,7 +59,7 @@
   function route() {
     if (!P.length) return;
     off(); off = () => {}; drawPanel();
-    side.classList.remove('open', 'on-film'); document.getElementById('menu').setAttribute('aria-expanded', 'false');
+    side.classList.remove('open', 'on-film'); setWipe(1); document.getElementById('menu').setAttribute('aria-expanded', 'false');
     const [r, a] = location.hash.replace(/^#\/?/, '').split('/');
     document.querySelectorAll('.side nav a').forEach((x) => { if (x.dataset.r === (r === 'p' ? '' : r || '')) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home();
@@ -75,9 +82,11 @@
       if (ticking) return; ticking = true;
       requestAnimationFrame(() => {
         ticking = false; const y = scrollY, H = innerHeight;
-        if (phone()) { f.style.transform = ''; f.style.opacity = ''; return; }
-        if (V === 1) f.style.transform = reduced ? '' : `translate3d(0, ${(-y * 0.4).toFixed(1)}px, 0)`;
-        else { f.style.opacity = String(Math.max(0, 1 - y / (H * 0.9)).toFixed(3)); side.classList.toggle('on-film', y < H * 0.55); }
+        if (phone()) { f.style.opacity = ''; setWipe(1); return; }
+        // the column's sheet travels in from the left exactly as the gallery rises: both arrive when the gallery reaches the top
+        const k = Math.min(1, Math.max(0, y / H));
+        setWipe(k.toFixed(4));
+        f.style.opacity = String(Math.max(0, 1 - y / (H * 0.9)).toFixed(3));
         const hidden = y > H * 1.1; if (hidden && !vid.paused) vid.pause(); else if (!hidden && vid.paused && !reduced) vid.play().catch(() => {});
       });
     };

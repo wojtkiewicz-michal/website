@@ -306,3 +306,33 @@ body { transition: background-color .4s ease, color .4s ease; }
 .stage .half.prev { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M15 4L7 12l8 8' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M15 4L7 12l8 8' fill='none' stroke='%23141413' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 11 12, w-resize; }
 .stage .half.next { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M9 4l8 8-8 8' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 4l8 8-8 8' fill='none' stroke='%23141413' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 13 12, e-resize; }
 .opts span { width: 64px; }
+
+/* ================================================= round 4: beige, one mid-grey ink, mid-grey lines */
+body, body[data-ink], body[data-ground] { --paper: #e8e2d7; --ink: #6e6a63; --mute: #6e6a63; --line: #a29d94; --soft: #d6cfc2; }
+html[data-theme="dark"] body { --paper: #1c1a17; --ink: #a39e95; --mute: #a39e95; --line: #5f5b55; --soft: #2e2b27; }
+.btn { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+/* the column keeps one colour; only its sheet moves, driven by the scroll (no timed transition) */
+.side, .v3 .side.on-film, .side .name, .side .what, .side nav a, .side .foot, .side .mode, .v3 .side.on-film .what, .v3 .side.on-film .mono, .v3 .side.on-film .mode { color: var(--ink); transition: none; }
+.side::before { transform: translateX(calc((var(--wipe, 1) - 1) * 101%)); transition: none; box-shadow: inset -1px 0 0 var(--line); }
+.v3 .side.on-film::before { transform: translateX(calc((var(--wipe, 1) - 1) * 101%)); }
+.side .what, .sub-b .side .what, .sub-c .side .what { color: var(--ink); }
+/* no zoom on the project previews */
+a.cell:hover img { transform: none; }
+.cell img { transition: none; }
+/* foot of the column: Instagram and the light/dark switch side by side, the note below, all at the bottom */
+.side .foot { margin-top: auto; gap: 10px; }
+.side .foot-row { display: flex; align-items: center; gap: 14px; }
+.side .mode { margin-top: 0; color: var(--ink); }
+.side .ig { color: var(--ink); }
+.opts span { width: 64px; }
+@media (max-width: 899px) { .side::before { transform: none; } }
+
+/* the column revealed from the left (no transitions: it follows the scroll) */
+.side::before { transform: none; }
+.v3 .side.on-film::before { transform: none; }
+.side { clip-path: inset(0 calc((1 - var(--wipe, 1)) * 100%) 0 0); }
+.side.ghost { z-index: 19; background: transparent; clip-path: inset(0 0 0 calc(var(--wipe, 1) * 100%)); }
+.side.ghost::before { display: none; }
+.side.ghost, .side.ghost .name, .side.ghost .what, .side.ghost nav a, .side.ghost .mode, .side.ghost .ig, .side.ghost .note { color: #e4dfd6; }
+@media (max-width: 899px) { .side { clip-path: none; } .side.ghost { display: none; } }

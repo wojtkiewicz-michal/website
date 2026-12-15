@@ -369,3 +369,6 @@ a.cell:hover img { transform: none; }
 .is-home .sheet { margin-left: calc(-1 * var(--side)); padding-left: var(--side); border-left: 0; border-top: 1px solid var(--line); background: var(--paper); }
 .is-home .sheet .grid { border-left: 1px solid var(--line); }
 @media (max-width: 899px) { .is-home .sheet { margin-left: 0; padding-left: 0; } .is-home .sheet .grid { border-left: 0; } .is-home .side::before { display: block; } }
+
+/* no underlines on hover anywhere */
+a, a:hover, a:focus, .pub-open:hover .nm { text-decoration: none !important; }

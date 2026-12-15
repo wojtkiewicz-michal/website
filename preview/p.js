@@ -22,7 +22,7 @@
   const phone = () => matchMedia('(max-width: 899px)').matches;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => 'N°' + String(n).padStart(3, '0');
-  let SITE = null, P = [], works = [], off = () => {};
+  let SITE = null, P = [], works = [], off = () => {}, seen = false;
 
   // ------------------------------------------------------------ data: placeholder projects, site text from the live site
   Promise.all([fetch('../content/site.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('art/projects.json').then((r) => r.json())]).then(([site, projects]) => {
@@ -40,7 +40,7 @@
   // placeholder text: four paragraphs, so the two columns can be judged
   const text = (p) => [
     `${p.name} began as a single rule and a question about what it would do if left alone for long enough. Each work in the series is the record of that rule running on a different day, with a different seed, on a different sheet.`,
-    `The drawings are made in code and then made physical: plotted in ink, layer by layer, colour by colour, so that each pass of the pen can be seen and the order of the marks remains legible. Small accidents of the machine are kept rather than corrected.`,
+    `The works are made in code and then made physical, layer by layer and colour by colour, so that each pass can be seen and the order of the marks remains legible. Small accidents of the process are kept rather than corrected.`,
     `What interests me is the point at which a system stops looking like a system and starts to look like weather, or growth, or light through leaves. The series moves towards that point and then steps back from it, work by work.`,
     `Placeholder text: this paragraph and the three above stand in for the project's own description, which will come from the portal. It is here to show how a longer text settles across two columns and how the page ends.`,
   ];
@@ -51,15 +51,21 @@
     off(); off = () => {};
     side.classList.remove('open', 'on-film'); setWipe(1); document.getElementById('menu').setAttribute('aria-expanded', 'false');
     const [r, a] = location.hash.replace(/^#\/?/, '').split('/');
-    document.querySelectorAll('.side nav a').forEach((x) => { if (x.dataset.r === (r === 'p' ? '' : r || '')) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    document.body.classList.toggle('is-home', !r);
-    if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home();
-    if (r) scrollTo(0, 0);
+    const splash = !r && !seen; seen = true;
+    const sec = r === 'p' || !r ? 'work' : r;
+    document.querySelectorAll('.side nav a').forEach((x) => { if (x.dataset.r === sec) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    document.body.classList.toggle('is-home', splash);
+    if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home(splash);
+    if (!splash) scrollTo(0, 0);
+    const t = { p: P.find((x) => x.id === a)?.name, shop: 'Shop', about: 'About', contact: 'Contact' }[r];
+    document.title = t ? `${t}, Michal Wojtkiewicz` : 'Michal Wojtkiewicz';
   }
   const foot = () => '';
 
   // ------------------------------------------------------------ home: film, then one cell per project
-  function home() {
+  function home(splash) {
+    const cellsOnly = () => { const c = P.map((p) => `<a class="cell" href="#/p/${esc(p.id)}"><span class="mono n">${num(p.n)}</span><img src="${esc(p.works[0].thumb)}" alt="${esc(p.name)}" loading="lazy"><span class="t">${esc(p.name)}</span></a>`); const pad = (3 - (c.length % 3)) % 3; for (let k = 0; k < pad; k++) c.push('<div class="cell blank"></div>'); return `<div class="grid">${c.join('')}</div>`; };
+    if (!splash) { main.innerHTML = `<div class="sheet top">${cellsOnly()}</div>`; return; }
     const film = `<div class="film" id="film" aria-hidden="true"><video autoplay muted loop playsinline poster="film.jpg" preload="auto"><source src="film.mp4" type="video/mp4"></video>
       ${V === 3 ? `<p class="statement"><b>${esc((SITE.about || '').split('\n')[0])}</b>${esc((SITE.about || '').split('\n').filter(Boolean)[1] || '')}</p>` : ''}
       <span class="mono film-cap">Mechanical Murmuration, 2026 (stand-in film)</span><button class="mono film-scroll" id="down">Scroll</button></div>`;
@@ -87,14 +93,12 @@
 
   // ------------------------------------------------------------ project page: one portrait, or two landscapes side by side
   function views(p) {
-    const land = (w) => w.w > w.h * 1.05, v = []; let i = 0;
-    while (i < p.works.length) { const w = p.works[i]; if (land(w) && p.works[i + 1] && land(p.works[i + 1])) { v.push([w, p.works[i + 1]]); i += 2; } else { v.push([w]); i += 1; } }
-    return v;
+    return p.works.map((w) => [w]);
   }
   function project(id) {
-    const p = P.find((x) => x.id === id); if (!p) { location.hash = '#/'; return; }
+    const p = P.find((x) => x.id === id); if (!p) { location.hash = '#/work'; return; }
     const vs = views(p); let at = 0; const next = P[p.n % P.length];
-    main.innerHTML = `<header class="ph"><span class="mono">${num(p.n)}</span><h1>${esc(p.name)}</h1><a class="back" href="#/">All work</a></header>
+    main.innerHTML = `<header class="ph"><span class="mono">${num(p.n)}</span><h1>${esc(p.name)}</h1><a class="back" href="#/work">All work</a></header>
       <section class="stage" id="stage" aria-label="${esc(p.name)}, works"></section>
       <div class="strip" id="strip" aria-label="All works in the project">${p.works.map((w) => `<button data-id="${esc(w.id)}" aria-label="${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>
       <section class="text2"><div class="cols">${text(p).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
@@ -134,13 +138,13 @@
   }
   const closeLb = () => lb.classList.remove('open');
   document.getElementById('lb-x').addEventListener('click', closeLb);
-  lb.addEventListener('click', (e) => { if (e.target.closest('a')) closeLb(); });
+  lb.addEventListener('click', (e) => { if (e.target.closest('a') || e.target.closest('.pic')) closeLb(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
 
   // ------------------------------------------------------------ shop: editions only
   function shop() {
     const pick = [P[2].works[0], P[0].works[2], P[7].works[1]];
-    main.innerHTML = `<header class="page-h"><h1>Shop</h1><p>Editions only: signed plots and prints in small numbers, each with a certificate. Works elsewhere on the site are not for sale unless they appear here.</p></header>
+    main.innerHTML = `<header class="page-h"><h1>Shop</h1><p>Editions only: signed works in small numbers, each with a certificate. Works elsewhere on the site are not for sale unless they appear here.</p></header>
       <div class="shop">${pick.map((w, i) => `<article class="ed"><a class="pic" href="#/p/${esc(w.p.id)}"><span class="mono sample">Sample listing</span><img src="${esc(w.thumb)}" alt="${esc(w.title)}" loading="lazy"></a>
         <div class="info"><h2>${esc(w.title)}</h2><div class="row"><span class="mono">Edition</span><span>of ${[10, 15, 5][i]}</span></div><div class="row"><span class="mono">Size</span><span>${esc(w.p.size)}</span></div><div class="row"><span class="mono">Price</span><span>set in Studio</span></div>
         <a class="btn ghost" href="#/contact/${encodeURIComponent(w.title)}">Ask about this edition</a></div></article>`).join('')}</div>${foot()}`;

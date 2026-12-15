@@ -353,3 +353,12 @@ a.cell:hover img { transform: none; }
 .stage .third.zoom.all { left: 0; width: 100%; }
 .stage .third:focus-visible { outline: 1px solid var(--ink); outline-offset: -6px; }
 .stage .full { display: none; }
+
+/* ================================================= round 6 */
+/* the column's panel rises with the gallery: its top edge is the gallery's top edge */
+.side { clip-path: inset(calc((1 - var(--wipe, 1)) * 100%) 0 0 0); }
+.side.ghost { clip-path: inset(0 0 calc(var(--wipe, 1) * 100%) 0); }
+.sheet.top { border-top: 0; }
+.lb .pic { cursor: zoom-out; }
+.stage .views figure { flex: 0 1 auto; }
+@media (max-width: 899px) { .side { clip-path: none; } }

@@ -4,30 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Michal Wojtkiewicz</title>
-<meta name="description" content="Photographs and drawings by Michal Wojtkiewicz.">
-<meta name="theme-color" content="#FBFAF7">
+<meta name="description" content="New media art by Michal Wojtkiewicz.">
+<meta name="theme-color" content="#e8e2d7">
 <link rel="preload" href="assets/fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/fonts.css?v=8">
-<link rel="stylesheet" href="assets/site.css?v=8">
+<link rel="preload" href="assets/fonts/syne-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css?v=9">
+<link rel="stylesheet" href="assets/site2.css?v=1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <a class="brand" href="#/" data-name>Michal Wojtkiewicz</a>
-  <button class="menu-btn m" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-  <nav id="nav" class="nav" aria-label="Main">
-    <a class="m" href="#/" data-nav="work">Work</a>
-    <a class="m" href="#/about" data-nav="about">About</a>
-    <a class="m" href="#/contact" data-nav="contact">Contact</a>
+<aside class="side" id="side">
+  <a class="name" href="#/work">Michal<br> Wojtkiewicz</a>
+  <button class="menu-btn" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Site">
+    <a href="#/work" data-r="work">Work</a>
+    <a href="#/about" data-r="about">About</a>
+    <a href="#/contact" data-r="contact">Contact</a>
+    <span class="dash" aria-hidden="true"></span>
+    <a href="#/shop" data-r="shop">Shop</a>
   </nav>
-</header>
-<svg class="corner tl" aria-hidden="true" width="10" height="10"><path d="M0 0H10M0 0V10"/></svg>
-<svg class="corner tr" aria-hidden="true" width="10" height="10"><path d="M10 0H0M10 0V10"/></svg>
-<svg class="corner bl" aria-hidden="true" width="10" height="10"><path d="M0 10H10M0 10V0"/></svg>
-<svg class="corner br" aria-hidden="true" width="10" height="10"><path d="M10 10H0M10 10V0"/></svg>
-<main id="main" tabindex="-1"><p class="loading m">Loading</p></main>
-<noscript><p style="padding:96px 36px">This site needs JavaScript to show the work.</p></noscript>
-<script src="assets/site.js?v=10"></script>
+  <div class="foot">
+    <div class="foot-row">
+      <a href="#" id="ig" class="ig" aria-label="Instagram" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg></a>
+      <button class="mode" id="mode" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg><span id="mode-l">Dark</span></button>
+    </div>
+    <span class="mono note">© <span id="year"></span> Michal Wojtkiewicz<br>Made in Scotland</span>
+  </div>
+</aside>
+<main class="main" id="main"><noscript><p style="padding:28px">This site needs JavaScript.</p></noscript></main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Work"><div class="bar"><span class="mono" id="lb-n"></span><button id="lb-x">Close</button></div><div class="pic"><img id="lb-img" alt=""></div><div class="det" id="lb-det"></div></div>
+<script src="assets/site2.js?v=1"></script>
 </body>
 </html>

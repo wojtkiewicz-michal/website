@@ -1,7 +1,5 @@
-// Website redesign preview, round 2.
-// URL options to compare: v = splash (1: sheet over film, 3: film behind everything), t = title size (s, m, l), f = title font (a, b, c).
+// Michal Wojtkiewicz: site (approved design, December 2026). Content comes from content/site.json, written by Studio and the /admin portal.
 (() => {
-  const Q = new URLSearchParams(location.search);
       const V = 3;
   document.body.classList.add('v3', 't-s', 'f-a', 'sub-c');
   // light / dark, remembered on this device
@@ -22,12 +20,15 @@
   const phone = () => matchMedia('(max-width: 899px)').matches;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => 'N°' + String(n).padStart(3, '0');
-  let SITE = null, P = [], works = [], off = () => {}, seen = false;
+  let SITE = null, SHOP = [], P = [], works = [], off = () => {}, seen = false;
 
-  // ------------------------------------------------------------ data: placeholder projects, site text from the live site
-  Promise.all([fetch('../content/site.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('art/projects.json').then((r) => r.json())]).then(([site, projects]) => {
-    SITE = site.site; P = projects; let n = 0;
-    P.forEach((p, pi) => { p.n = pi + 1; p.works.forEach((w, i) => { w.n = ++n; w.p = p; w.i = i; w.title = `${p.name} ${String(i + 1).padStart(2, '0')}`; }); works.push(...p.works); });
+  // ------------------------------------------------------------ data
+  fetch('content/site.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
+    SITE = d.site; SHOP = d.shop || [];
+    // projects are the published series that have works
+    P = d.series.filter((s) => s.published !== false && s.works && s.works.length).map((s) => ({ id: s.id, name: s.name, year: s.year || '', size: s.size || s.sheet || '', edition: s.edition || '', intro: /^\s*\[placeholder/i.test(s.intro || '') ? '' : (s.intro || ''), works: s.works }));
+    let n = 0;
+    P.forEach((p, pi) => { p.n = pi + 1; p.works.forEach((w, i) => { w.n = ++n; w.p = p; w.i = i; w.title = w.caption || `${p.name} ${String(i + 1).padStart(2, '0')}`; }); works.push(...p.works); });
     document.querySelectorAll('.side .ig').forEach((x) => { x.href = 'https://instagram.com/' + (SITE.instagram || '').replace(/^@/, ''); });
     const ig = document.getElementById('ig'); ig.href = 'https://instagram.com/' + (SITE.instagram || '').replace(/^@/, '');
     document.querySelectorAll('.note').forEach((x) => { x.innerHTML = `© ${new Date().getFullYear()} Michal Wojtkiewicz<br>Made in Scotland`; });
@@ -37,25 +38,18 @@
   document.getElementById('menu').addEventListener('click', (e) => { const o = side.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   document.addEventListener('contextmenu', (e) => { if (e.target.closest('img')) e.preventDefault(); });
 
-  // placeholder text: four paragraphs, so the two columns can be judged
-  const text = (p) => [
-    `${p.name} began as a single rule and a question about what it would do if left alone for long enough. Each work in the series is the record of that rule running on a different day, with a different seed, on a different sheet.`,
-    `The works are made in code and then made physical, layer by layer and colour by colour, so that each pass can be seen and the order of the marks remains legible. Small accidents of the process are kept rather than corrected.`,
-    `What interests me is the point at which a system stops looking like a system and starts to look like weather, or growth, or light through leaves. The series moves towards that point and then steps back from it, work by work.`,
-    `Placeholder text: this paragraph and the three above stand in for the project's own description, which will come from the portal. It is here to show how a longer text settles across two columns and how the page ends.`,
-  ];
-
   // ------------------------------------------------------------ router
   function route() {
     if (!P.length) return;
     off(); off = () => {};
     side.classList.remove('open', 'on-film'); setWipe(1); document.getElementById('menu').setAttribute('aria-expanded', 'false');
-    const [r, a] = location.hash.replace(/^#\/?/, '').split('/');
+    if (/^#\/series\//.test(location.hash)) { location.replace(location.hash.replace('#/series/', '#/p/')); return; }
+    const [r, a, b] = location.hash.replace(/^#\/?/, '').split('/');
     const splash = !r && !seen; seen = true;
     const sec = r === 'p' || !r ? 'work' : r;
     document.querySelectorAll('.side nav a').forEach((x) => { if (x.dataset.r === sec) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     document.body.classList.toggle('is-home', splash);
-    if (r === 'p' && a) project(a); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home(splash);
+    if (r === 'p' && a) project(decodeURIComponent(a), b && decodeURIComponent(b)); else if (r === 'shop') shop(); else if (r === 'about') about(); else if (r === 'contact') contact(); else home(splash);
     if (!splash) scrollTo(0, 0);
     const t = { p: P.find((x) => x.id === a)?.name, shop: 'Shop', about: 'About', contact: 'Contact' }[r];
     document.title = t ? `${t}, Michal Wojtkiewicz` : 'Michal Wojtkiewicz';
@@ -64,12 +58,12 @@
 
   // ------------------------------------------------------------ home: film, then one cell per project
   function home(splash) {
-    const cellsOnly = () => { const c = P.map((p) => `<a class="cell" href="#/p/${esc(p.id)}"><span class="mono n">${num(p.n)}</span><img src="${esc(p.works[0].thumb)}" alt="${esc(p.name)}" loading="lazy"><span class="t">${esc(p.name)}</span></a>`); const pad = (3 - (c.length % 3)) % 3; for (let k = 0; k < pad; k++) c.push('<div class="cell blank"></div>'); return `<div class="grid">${c.join('')}</div>`; };
+    const cellsOnly = () => { const c = P.map((p) => `<a class="cell" href="#/p/${esc(p.id)}"><span class="mono n">${num(p.n)}</span><img src="${esc(p.works[0].thumb || p.works[0].file)}" alt="${esc(p.name)}" loading="lazy"><span class="t">${esc(p.name)}</span></a>`); const pad = (3 - (c.length % 3)) % 3; for (let k = 0; k < pad; k++) c.push('<div class="cell blank"></div>'); return `<div class="grid">${c.join('')}</div>`; };
     if (!splash) { main.innerHTML = `<div class="sheet top">${cellsOnly()}</div>`; return; }
-    const film = `<div class="film" id="film" aria-hidden="true"><video autoplay muted loop playsinline poster="film.jpg" preload="auto"><source src="film.mp4" type="video/mp4"></video>
+    const film = `<div class="film" id="film" aria-hidden="true"><video autoplay muted loop playsinline poster="${esc(SITE.filmPoster || 'assets/film.jpg')}" preload="auto"><source src="${esc(SITE.film || 'assets/film.mp4')}" type="video/mp4"></video>
       ${V === 3 ? `<p class="statement"><b>${esc((SITE.about || '').split('\n')[0])}</b>${esc((SITE.about || '').split('\n').filter(Boolean)[1] || '')}</p>` : ''}
-      <span class="mono film-cap">Mechanical Murmuration, 2026 (stand-in film)</span><button class="mono film-scroll" id="down">Scroll</button></div>`;
-    const cells = P.map((p) => `<a class="cell" href="#/p/${esc(p.id)}"><span class="mono n">${num(p.n)}</span><img src="${esc(p.works[0].thumb)}" alt="${esc(p.name)}" loading="lazy"><span class="t">${esc(p.name)}</span></a>`);
+      <span class="mono film-cap">${esc(SITE.filmCaption || '')}</span><button class="mono film-scroll" id="down">Scroll</button></div>`;
+    const cells = P.map((p) => `<a class="cell" href="#/p/${esc(p.id)}"><span class="mono n">${num(p.n)}</span><img src="${esc(p.works[0].thumb || p.works[0].file)}" alt="${esc(p.name)}" loading="lazy"><span class="t">${esc(p.name)}</span></a>`);
     const pad = (3 - (cells.length % 3)) % 3; for (let k = 0; k < pad; k++) cells.push('<div class="cell blank"></div>');
     main.innerHTML = `${film}<div class="spacer"></div><div class="sheet" id="sheet"><div class="grid">${cells.join('')}</div>${foot()}</div>`;
     const f = document.getElementById('film'), vid = f.querySelector('video');
@@ -83,7 +77,7 @@
         // the column's sheet travels in from the left exactly as the gallery rises: both arrive when the gallery reaches the top
         const k = Math.min(1, Math.max(0, y / H));
         setWipe(k.toFixed(4));
-        f.style.opacity = String(Math.max(0, 1 - y / (H * 0.9)).toFixed(3));
+        // the sheet covers the film; the film itself does not fade
         const hidden = y > H * 1.1; if (hidden && !vid.paused) vid.pause(); else if (!hidden && vid.paused && !reduced) vid.play().catch(() => {});
       });
     };
@@ -92,27 +86,28 @@
   }
 
   // ------------------------------------------------------------ project page: one portrait, or two landscapes side by side
+  const pic = (w, big) => w.video ? `<video src="${esc(w.video)}" poster="${esc(w.file)}" muted loop playsinline autoplay aria-label="${esc(w.title)}"></video>` : `<img src="${esc(big ? w.file : w.thumb || w.file)}" alt="${esc(w.alt || w.title)}" loading="lazy">`;
   function views(p) {
     return p.works.map((w) => [w]);
   }
-  function project(id) {
+  function project(id, wid) {
     const p = P.find((x) => x.id === id); if (!p) { location.hash = '#/work'; return; }
-    const vs = views(p); let at = 0; const next = P[p.n % P.length];
+    const vs = views(p); let at = Math.max(0, vs.findIndex((v) => v[0].id === wid)); const next = P[p.n % P.length];
     main.innerHTML = `<header class="ph"><span class="mono">${num(p.n)}</span><h1>${esc(p.name)}</h1><a class="back" href="#/work">All work</a></header>
       <section class="stage" id="stage" aria-label="${esc(p.name)}, works"></section>
       <div class="strip" id="strip" aria-label="All works in the project">${p.works.map((w) => `<button data-id="${esc(w.id)}" aria-label="${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>
-      <section class="text2"><div class="cols">${text(p).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-        <aside><dl class="meta">${[['Year', p.year], ['Size', p.size], ['Works', p.works.length]].map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
-        <p class="more"><a href="#/shop">Editions in the shop</a><br><a href="#/p/${esc(next.id)}">Next: ${esc(next.name)}</a></p></aside></section>${foot()}`;
+      <section class="text2"><div class="cols">${p.intro.split(/\n+/).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+        <aside><dl class="meta">${[['Year', p.year], ['Size', p.size], ['Edition', p.edition ? `of ${p.edition}` : ''], ['Works', p.works.length]].filter((r) => r[1] !== '' && r[1] != null).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+        <p class="more">${SHOP.some((x) => x.series === p.id) ? '<a href="#/shop">Editions in the shop</a><br>' : ''}<a href="#/p/${esc(next.id)}">Next: ${esc(next.name)}</a></p></aside></section>${foot()}`;
     const stage = document.getElementById('stage'), strip = document.getElementById('strip');
     const paint = () => {
       if (phone()) {
-        stage.innerHTML = p.works.map((w) => `<figure><img src="${esc(w.file)}" alt="${esc(w.title)}" data-n="${w.n}" loading="lazy"></figure>`).join('');
-        stage.querySelectorAll('img').forEach((im) => im.addEventListener('click', () => openWork(works.find((w) => w.n === +im.dataset.n))));
+        stage.innerHTML = p.works.map((w) => `<figure data-n="${w.n}">${pic(w, true)}</figure>`).join('');
+        stage.querySelectorAll('figure').forEach((fg) => fg.addEventListener('click', () => openWork(works.find((w) => w.n === +fg.dataset.n))));
         return;
       }
       const v = vs[at];
-      stage.innerHTML = `<div class="views">${v.map((w) => `<figure><img src="${esc(w.file)}" alt="${esc(w.title)}"></figure>`).join('')}</div>
+      stage.innerHTML = `<div class="views">${v.map((w) => `<figure>${pic(w, true)}</figure>`).join('')}</div>
         <span class="mono count">${at + 1} / ${vs.length}</span>
         ${vs.length > 1 ? '<button class="third prev" aria-label="Previous"></button><button class="third next" aria-label="Next"></button>' : ''}
         <button class="third zoom${vs.length > 1 ? '' : ' all'}" data-n="${v[0].n}" aria-label="View larger"></button>`;
@@ -131,23 +126,24 @@
   const lb = document.getElementById('lb');
   function openWork(w) {
     if (!w) return;
-    document.getElementById('lb-img').src = w.file; document.getElementById('lb-img').alt = w.title;
+    const box = document.querySelector('#lb .pic'); box.innerHTML = w.video ? `<video src="${esc(w.video)}" poster="${esc(w.file)}" controls autoplay muted loop playsinline></video>` : `<img id="lb-img" src="${esc(w.file)}" alt="${esc(w.alt || w.title)}">`;
     document.getElementById('lb-n').textContent = num(w.n);
-    document.getElementById('lb-det').innerHTML = `<h2>${esc(w.title)}</h2><dl>${[['Project', w.p.name], ['Year', w.p.year], ['Size', w.p.size]].map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><a class="btn ghost" href="#/p/${esc(w.p.id)}">View the project</a>`;
+    document.getElementById('lb-det').innerHTML = `<h2>${esc(w.title)}</h2><dl>${[['Project', w.p.name], ['Year', w.p.year], ['Size', w.p.size]].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><a class="btn ghost" href="#/p/${esc(w.p.id)}">View the project</a>`;
     lb.classList.add('open'); document.getElementById('lb-x').focus();
   }
-  const closeLb = () => lb.classList.remove('open');
+  const closeLb = () => { lb.classList.remove('open'); const v = lb.querySelector('video'); if (v) v.pause(); };
   document.getElementById('lb-x').addEventListener('click', closeLb);
-  lb.addEventListener('click', (e) => { if (e.target.closest('a') || e.target.closest('.pic')) closeLb(); });
+  lb.addEventListener('click', (e) => { if (e.target.closest('a') || (e.target.closest('.pic') && !e.target.closest('video'))) closeLb(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
 
   // ------------------------------------------------------------ shop: editions only
   function shop() {
-    const pick = [P[2].works[0], P[0].works[2], P[7].works[1]];
-    main.innerHTML = `<header class="page-h"><h1>Shop</h1><p>Editions only: signed works in small numbers, each with a certificate. Works elsewhere on the site are not for sale unless they appear here.</p></header>
-      <div class="shop">${pick.map((w, i) => `<article class="ed"><a class="pic" href="#/p/${esc(w.p.id)}"><span class="mono sample">Sample listing</span><img src="${esc(w.thumb)}" alt="${esc(w.title)}" loading="lazy"></a>
-        <div class="info"><h2>${esc(w.title)}</h2><div class="row"><span class="mono">Edition</span><span>of ${[10, 15, 5][i]}</span></div><div class="row"><span class="mono">Size</span><span>${esc(w.p.size)}</span></div><div class="row"><span class="mono">Price</span><span>set in Studio</span></div>
-        <a class="btn ghost" href="#/contact/${encodeURIComponent(w.title)}">Ask about this edition</a></div></article>`).join('')}</div>${foot()}`;
+    const items = SHOP.map((x) => ({ ...x, w: works.find((w) => w.p.id === x.series && (!x.work || w.id === x.work)) })).filter((x) => x.w);
+    main.innerHTML = `<header class="page-h"><h1>Shop</h1><p>Editions only: signed works in small numbers, each with a certificate.</p></header>
+      ${items.length ? `<div class="shop">${items.map((x) => `<article class="ed"><a class="pic" href="#/p/${esc(x.w.p.id)}/${esc(x.w.id)}"><img src="${esc(x.w.thumb || x.w.file)}" alt="${esc(x.w.title)}" loading="lazy"></a>
+        <div class="info"><h2>${esc(x.title || x.w.title)}</h2>${x.edition ? `<div class="row"><span class="mono">Edition</span><span>${esc(x.edition)}</span></div>` : ''}${x.size || x.w.p.size ? `<div class="row"><span class="mono">Size</span><span>${esc(x.size || x.w.p.size)}</span></div>` : ''}${x.price ? `<div class="row"><span class="mono">Price</span><span>${esc(x.price)}</span></div>` : ''}
+        ${x.url ? `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Buy</a>` : `<a class="btn ghost" href="#/contact/${encodeURIComponent(x.title || x.w.title)}">Ask about this edition</a>`}</div></article>`).join('')}</div>`
+      : '<p class="shop-empty">The first editions will be listed here soon. To ask about a work in the meantime, use the contact page.</p>'}`;
   }
 
   // ------------------------------------------------------------ about and contact (no address shown; the form opens an email to it)

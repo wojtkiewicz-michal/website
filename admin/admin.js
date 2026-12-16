@@ -116,7 +116,7 @@
     return `<div class="head"><span class="c">S.${pad(i + 1)}</span><span class="t">${esc(s.name || 'Untitled')}</span><span class="r"><button class="btn small" data-act="smove" data-d="-1">Move up</button><button class="btn small" data-act="smove" data-d="1">Move down</button><button class="btn small danger" data-act="sdel">Delete series</button></span></div>
       <div class="scroll"><div class="form">
         ${field('Series name', `series.${s.id}.name`, s.name, 'w2')}${field('Year', `series.${s.id}.year`, s.year)}${field('Medium', `series.${s.id}.medium`, s.medium)}
-        ${field('Sheet or print size', `series.${s.id}.sheet`, s.sheet)}${field('Edition size', `series.${s.id}.edition`, s.edition, '', 'input', 'Shown as “Edition of …”. Leave empty if none.')}
+        ${field('Size', `series.${s.id}.sheet`, s.sheet)}${field('Edition size', `series.${s.id}.edition`, s.edition, '', 'input', 'Shown as “Edition of …”. Leave empty if none.')}
         <div class="field w2"><span class="m muted">Visibility</span><label class="check"><input type="checkbox" data-bind="series.${esc(s.id)}.published" ${s.published !== false ? 'checked' : ''}> Show on the website</label></div>
         ${field('Introduction', `series.${s.id}.intro`, s.intro, 'w4', 'textarea')}
         <div class="section-title"><span class="m">Works · ${s.works.length}</span><label class="btn" for="up">Add images<input id="up" type="file" accept="image/*" multiple hidden data-upload></label></div>
